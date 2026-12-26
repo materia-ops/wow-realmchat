@@ -378,7 +378,8 @@ namespace RealmChat.Tests
         }
 
         // Stands in for an Ollama someone else started: the stub under the real process
-        // name, hung, so the run can show that it leaves such a process alone.
+        // name, hung, so the run can show that it leaves such a process alone. It ends
+        // by itself after ten minutes, so an aborted run leaves nothing behind for long.
         private static System.Diagnostics.Process StartForeignOllama(string stub, string dir)
         {
             string exe = Path.Combine(dir, "ollama.exe");
@@ -389,6 +390,7 @@ namespace RealmChat.Tests
                 UseShellExecute = false,
             };
             psi.EnvironmentVariables["STUB_HANG"] = "1";
+            psi.EnvironmentVariables["STUB_HANG_SECONDS"] = "600";
             return System.Diagnostics.Process.Start(psi);
         }
 
@@ -502,7 +504,8 @@ namespace RealmChat.Tests
 
                 ollama.Start();
                 Check(ollama.WaitUntilUp(20), "restart after crash works");
-                ollama.Stop();
+                // Only with a live child: without one Stop() ends every Ollama on the machine.
+                if (ollama.WeStartedIt) ollama.Stop();
                 Thread.Sleep(500);
                 Check(!ollama.IsUp(), "server is down after Stop");
             }

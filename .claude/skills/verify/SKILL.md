@@ -55,10 +55,13 @@ the compiler that ships with Windows, then run the tests. In PowerShell:
 - The defaults find the stub and the fixtures when you run from the root.
   CI sets `REALMCHAT_TEST_STUB` and `REALMCHAT_TEST_FIXTURES` to the same
   paths.
-- The tests use a temporary home and the stub. They touch no installed
-  copy, no scheduled task and no real Ollama, and the run checks the last
-  of these itself: it starts a stand-in process named `ollama` and fails
-  if that is gone at the end.
+- The tests use a temporary home and the stub, and touch no installed
+  copy and no scheduled task. They are built not to end a real Ollama:
+  clean-up ends only the stub, the one call to the app's `Stop()` runs
+  only while the tests' own child is alive, and the run fails if a
+  stand-in process named `ollama` is gone at the end. Where a real one is
+  serving, still check first (`Get-Process ollama*`) and ask: the stand-in
+  shows up there too, for up to ten minutes after an aborted run.
 
 ## By what changed
 
