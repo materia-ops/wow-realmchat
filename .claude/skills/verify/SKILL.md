@@ -55,8 +55,11 @@ the compiler that ships with Windows, then run the tests. In PowerShell:
 - The defaults find the stub and the fixtures when you run from the root.
   CI sets `REALMCHAT_TEST_STUB` and `REALMCHAT_TEST_FIXTURES` to the same
   paths.
-- The tests use a temporary home and the stub. They touch no installed
-  copy, no scheduled task and no real Ollama.
+- The tests use a temporary home and the stub, and touch no installed
+  copy and no scheduled task. They do end every `ollama` and `ollama app`
+  process on the machine when they finish, passing runs included. Check
+  for one first (`Get-Process ollama*`), and ask before you run the tests
+  on a machine where one is serving.
 
 ## By what changed
 
@@ -110,7 +113,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <scratch>\look.ps1 <checkout
 - The subtitle reads `dev` on a local build, and self-update is off.
 - `-Setup` with a new folder shows the first-run window instead. That
   window displays this machine's network, so never put a picture of it in
-  a PR.
+  a PR. The main window can too: where the app's firewall rule exists,
+  its health row lists the subnets. Check every picture for one before
+  it goes in a PR.
+- Opening the window is not passive. If an Ollama server answers on the
+  default port the app takes it over, and loads the model if it is not
+  loaded. Check for one first, as for the tests.
 - The window logs a line as soon as it opens, so text for an empty or
   passing state may never show. Say that you could not see it, and check
   the code that draws it.
