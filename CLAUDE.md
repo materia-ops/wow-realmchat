@@ -26,6 +26,8 @@ worst possible bug here.
   always `%LOCALAPPDATA%\RealmChat`, or `REALMCHAT_HOME` when set.)
 
 ## Definition of done (in order — mirrors ci.yml)
+The `verify` skill (`.claude/skills/verify`) holds the mechanics of steps 1 to 3.
+
 1. `dotnet build src/RealmChat -c Release -o out`
 2. Build the stub, then build and run the tests with
    `REALMCHAT_TEST_STUB` and `REALMCHAT_TEST_FIXTURES` set (exact
