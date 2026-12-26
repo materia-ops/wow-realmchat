@@ -371,6 +371,29 @@ namespace RealmChat.Tests
             return false;
         }
 
+        private static void KillStubProcesses()
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("ollama-stub"))
+                using (p) { try { p.Kill(); } catch { } }
+        }
+
+        // Stands in for an Ollama someone else started: the stub under the real process
+        // name, hung, so the run can show that it leaves such a process alone. It ends
+        // by itself after ten minutes, so an aborted run leaves nothing behind for long.
+        private static System.Diagnostics.Process StartForeignOllama(string stub, string dir)
+        {
+            string exe = Path.Combine(dir, "ollama.exe");
+            File.Copy(stub, exe, true);
+            var psi = new System.Diagnostics.ProcessStartInfo(exe, "-v")
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+            };
+            psi.EnvironmentVariables["STUB_HANG"] = "1";
+            psi.EnvironmentVariables["STUB_HANG_SECONDS"] = "600";
+            return System.Diagnostics.Process.Start(psi);
+        }
+
         private static void StubE2ETests(string stub)
         {
             Console.WriteLine("OllamaController vs stub (" + stub + "):");
@@ -392,6 +415,7 @@ namespace RealmChat.Tests
             };
             var log = new List<string>();
             var ollama = new OllamaController(cfg, log.Add);
+            var foreign = StartForeignOllama(stub, models);
 
             try
             {
@@ -480,13 +504,18 @@ namespace RealmChat.Tests
 
                 ollama.Start();
                 Check(ollama.WaitUntilUp(20), "restart after crash works");
-                ollama.Stop();
+                // Only with a live child: without one Stop() ends every Ollama on the machine.
+                if (ollama.WeStartedIt) ollama.Stop();
                 Thread.Sleep(500);
                 Check(!ollama.IsUp(), "server is down after Stop");
             }
             finally
             {
-                try { ollama.Stop(); } catch { }
+                // Not ollama.Stop(): with no child of its own it ends every Ollama on the machine.
+                KillStubProcesses();
+                Check(!foreign.HasExited, "an Ollama the tests did not start is still running after them");
+                try { foreign.Kill(); foreign.WaitForExit(5000); } catch { }
+                foreign.Dispose();
                 try { Directory.Delete(models, true); } catch { }
             }
         }
