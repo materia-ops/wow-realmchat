@@ -3,15 +3,15 @@
 Each rule below comes from this repo's docs or code. A break of one blocks the
 merge, so report it as important even when the code works and the tests pass.
 
-- **Nothing unverified is installed.** `SelfUpdater.Fetch()` checks
+- **No unverified app update is installed.** `SelfUpdater.Fetch()` checks
   `SHA256SUMS.sig` against the pinned key, then `manifest.json` against the
   sums, and `Run()` checks the new exe before it touches the installed one.
-  Report a weaker or skipped check, a use of downloaded data before its check,
-  a new exception like the one for `dev` builds, and a changed key in
+  Report a weaker or skipped check, a use of downloaded data before its check, a
+  new exception like the one for `dev` builds, and a changed key in
   `ReleaseKey.cs` or `release-key.pub`.
-- **Changed checks carry refusal tests.** A change to what `SelfUpdater.cs` or
-  `ReleaseKey.cs` accepts or refuses needs a test in `tools/Tests` that shows the
-  refusal. A change to wording only does not.
+- **Update changes carry failure tests.** A change to how `SelfUpdater.cs` or
+  `ReleaseKey.cs` fetches, checks or installs needs a test in `tools/Tests` of
+  the failure it could cause. A change to wording only does not.
 - **`updaterVersion` is compared by equality.** It is a tree hash and has no
   order. Report any "newer than" comparison.
 - **The app always says which version it is.** The version stays in the subtitle
