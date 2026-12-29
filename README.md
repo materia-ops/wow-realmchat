@@ -142,9 +142,12 @@ it lives now:
 
 - Build: `dotnet build src/RealmChat -c Release -o out` (any .NET 8+ SDK; the net48
   reference assemblies restore via the project's `nuget.config`).
+  `dotnet --list-sdks` must print at least one SDK; with none, use the
+  Docker build in `.claude/skills/verify/SKILL.md`.
 - Tests: `dotnet build tools/Tests -c Release -o out-tests`, compile the stub
-  (`csc /out:out\ollama-stub.exe tools\OllamaStub\ollama-stub.cs`), then run
-  `out-tests\RealmChat.Tests.exe` — unit tests plus a full controller E2E
+  (in PowerShell,
+  `& C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /out:out\ollama-stub.exe tools\OllamaStub\ollama-stub.cs`),
+  then run `out-tests\RealmChat.Tests.exe` — unit tests plus a full controller E2E
   against the stub. CI runs the same suite on every PR and release.
 - `REALMCHAT_HOME=<dir>` makes the exe fully portable (config/log/install under
   that dir; no Scheduled Task or Start Menu writes).
