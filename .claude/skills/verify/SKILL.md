@@ -69,7 +69,8 @@ the compiler that ships with Windows, then run the tests. In PowerShell:
   `release-key.pub`, `release.yml`): verification stays intact, and each
   failure has a test: bad signature, tampered manifest, hash mismatch
   (which is also what a truncated download produces). Nothing tests the
-  download and swap in `Run()`; say so if you change them. The fixtures
+  download and swap in `Run()` today, so a change there must add a test
+  of the failure it could cause (`REVIEW.md`). The fixtures
   in `tools/Tests/fixtures` are signed
   with the real release key, so you cannot make new signed ones. If a
   test needs one, stop and say so.

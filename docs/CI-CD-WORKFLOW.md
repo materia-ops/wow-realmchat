@@ -48,8 +48,9 @@ don't even run the release workflow).
      it with the release key — fetched from 1Password at that moment via
      `1password/load-secrets-action`, authenticated by the `OP_RELEASE_TOKEN`
      secret of the `ci-main` Environment — and **self-verifies the signature against the committed
-     `src/RealmChat/release-key.pub`**: a key that fielded exes wouldn't
-     trust fails the release here, loudly, instead of stranding the fleet;
+     `src/RealmChat/release-key.pub`**: a signing key that does not match
+     that file fails the release here, loudly. During a key rotation a pass
+     does not prove that every fielded exe trusts the key (see below);
    - publishes the release (exe, sums, sig, manifest);
    - bumps `VERSION` back via a **PR, not a direct commit** (the org ruleset
      blocks direct pushes to main): a separate `bump` job (on
@@ -190,10 +191,12 @@ self-update is itself gated by the old key. Therefore:
 3. Wait until **every** host PC runs the phase-1 build, and confirm it on
    each one: the version under the window title, or the latest
    `--- silent update check (<version>) ---` line in `realmchat.log`, must
-   equal `updaterVersion` in the phase-1 release's `manifest.json`. Elapsed
+   equal `updaterVersion` in the `manifest.json` of the phase-1 release, or
+   of a later one (a slow PC goes straight to the newest build). Elapsed
    time is not proof: a PC that keeps the app open skips the scheduled
    check (`another instance is already running - skipping this check`) and
-   updates only when the app is exited from the tray and reopened. Do not
+   stays on its old build until the app is exited from the tray or the PC
+   reboots; the next app open, logon or daily check then updates it. Do not
    start step 4 while any PC is unconfirmed: an exe still on the old key
    refuses every new-key release and needs a manual reinstall.
 
