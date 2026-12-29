@@ -67,8 +67,11 @@ the compiler that ships with Windows, then run the tests. In PowerShell:
 
 - **Near the update path** (`SelfUpdater.cs`, `ReleaseKey.cs`,
   `release-key.pub`, `release.yml`): verification stays intact, and each
-  failure has a test: bad signature, tampered manifest, hash mismatch,
-  truncated download. The fixtures in `tools/Tests/fixtures` are signed
+  failure has a test: bad signature, tampered manifest, hash mismatch
+  (which is also what a truncated download produces). Nothing tests the
+  download and swap in `Run()` today, so a change there must add a test
+  of the failure it could cause (`REVIEW.md`). The fixtures
+  in `tools/Tests/fixtures` are signed
   with the real release key, so you cannot make new signed ones. If a
   test needs one, stop and say so.
 - **A new Ollama endpoint or command**: extend

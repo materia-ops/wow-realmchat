@@ -31,7 +31,8 @@ environment.
 ## Before opening a PR
 
 CI (build + full test suite, including the controller E2E against the
-Ollama stub) must be green; a red suite blocks the merge. Local steps and
+Ollama stub) must be green before you merge. Nothing blocks a red merge
+mechanically; the release job's own test run is the backstop. Local steps and
 the rest of the pipeline rules — the stub as executable spec, the signed
 test fixtures, key rotation — are in
 [docs/CI-CD-WORKFLOW.md](docs/CI-CD-WORKFLOW.md). UI changes: run the app,
