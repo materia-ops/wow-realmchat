@@ -151,9 +151,10 @@ controls the releases from offering one again. `highest_release` does: it is
 the highest tag this PC has run, stored when a check finds the app up to date
 and after each update. A refusal counts as a failed check, so an unattended PC
 shows the usual toast after three. Undo a bad release by shipping the old code
-under a higher tag, which installs normally. Deleting a release instead makes
-the one before it look like an old one. To let an older release in on one PC,
-close the app and remove `highest_release` from its `config.json`.
+under a higher tag, which installs normally. Deleting a release, or lowering
+`VERSION` after one, makes the next offer look like an old one. To let an older
+release in on one PC, close the app and remove `highest_release` from its
+`config.json`.
 
 Nothing downstream of `Fetch()` ever sees unverified bytes. Dev builds
 (version `dev`, i.e. any local build without `-p:UpdaterVersion=<x>`) skip

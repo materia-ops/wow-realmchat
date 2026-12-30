@@ -4,8 +4,8 @@
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
 //               mismatch notice decision.
-//   updater   - SelfUpdater.Fetch() against a local HttpListener serving the
-//               fixtures, including the tampered-manifest refusal.
+//   updater   - SelfUpdater against a local HttpListener serving the fixtures,
+//               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
 //               model list/rm, crash detection, stop).
 // Env: REALMCHAT_TEST_STUB   = path to ollama-stub.exe   (default out\ollama-stub.exe)
@@ -329,7 +329,42 @@ namespace RealmChat.Tests
                 var ahead = new AppConfig { base_url = server.BaseUrl, highest_release = "v9.9.10" };
                 Check(!new SelfUpdater(ahead, null).Run("fixture0000") && ahead.highest_release == "v9.9.10",
                       "an older tag with the same version is up to date and keeps the floor");
+
+                // The signed fixture has no matching exe, so these two hand
+                // Install() a release of their own.
+                byte[] exe = System.Text.Encoding.ASCII.GetBytes("not a real exe");
+                server.Exe = exe;
+                var release = new VerifiedRelease
+                {
+                    Manifest = new Manifest { tag = "v9.9.10", updaterVersion = "next" },
+                    Sums = new Dictionary<string, string> { { Program.ExeName, Sha256Hex(exe) } },
+                };
+                new SelfUpdater(current, null).Install(release);
+                Check(File.ReadAllText(Program.InstalledExe) == "not a real exe" &&
+                      AppConfig.Load().highest_release == "v9.9.10", "an installed update raises the floor");
+
+                string config = Path.Combine(Program.InstallDir, "config.json");
+                File.Delete(Program.InstalledExe);
+                File.SetAttributes(config, FileAttributes.ReadOnly);
+                try
+                {
+                    var locked = new AppConfig { base_url = server.BaseUrl };
+                    Check(!new SelfUpdater(locked, null).Run("fixture0000"), "an unwritable config does not fail the check");
+                    new SelfUpdater(locked, null).Install(release);
+                    Check(File.Exists(Program.InstalledExe), "an unwritable config does not fail the update");
+                }
+                finally
+                {
+                    File.SetAttributes(config, FileAttributes.Normal);
+                    File.Delete(Program.InstalledExe);
+                }
             }
+        }
+
+        private static string Sha256Hex(byte[] data)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
         }
 
         private sealed class FixtureServer : IDisposable
@@ -339,6 +374,7 @@ namespace RealmChat.Tests
             public volatile bool TamperManifest;
             public volatile bool TamperSums;
             public volatile bool ExeRequested;
+            public volatile byte[] Exe;
             public string BaseUrl { get; private set; }
 
             public FixtureServer(byte[] sums, byte[] sig, byte[] manifest)
@@ -367,6 +403,7 @@ namespace RealmChat.Tests
                             name == "SHA256SUMS" ? (TamperSums ? Tamper(sums) : sums) :
                             name == "SHA256SUMS.sig" ? sig :
                             name == "manifest.json" ? (TamperManifest ? Tamper(manifest) : manifest) :
+                            name == Program.ExeName ? Exe :
                             null;
                         if (body == null) ctx.Response.StatusCode = 404;
                         else ctx.Response.OutputStream.Write(body, 0, body.Length);

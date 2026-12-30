@@ -110,6 +110,13 @@ namespace RealmChat
                     "remove highest_release from config.json");
 
             log("Version " + manifest.updaterVersion + " available (running " + mine + ") - updating...");
+            Install(release);
+            return true;
+        }
+
+        // Only for a release that Fetch() verified.
+        internal void Install(VerifiedRelease release)
+        {
             var sums = release.Sums;
 
             var tmp = Path.Combine(Path.GetTempPath(), "realmchat-" + Guid.NewGuid().ToString("N"));
@@ -144,19 +151,18 @@ namespace RealmChat
                     File.Move(installed, old);
                     try { File.Move(staged, installed); }
                     catch { File.Move(old, installed); throw; }
-                    RaiseFloor(manifest.tag);
                     log("Updated - restarting.");
-                    return true;
                 }
-
-                // Running from a stray copy (Desktop/Downloads): refresh the
-                // installed exe and hand off to it - continuing this run would
-                // leave the user watching OLD code that just claimed to update.
-                Program.TryDelete(installed);
-                File.Move(fresh, installed);
-                RaiseFloor(manifest.tag);
-                log("Updated the installed copy - switching to it.");
-                return true;
+                else
+                {
+                    // Running from a stray copy (Desktop/Downloads): refresh the
+                    // installed exe and hand off to it - continuing this run would
+                    // leave the user watching OLD code that just claimed to update.
+                    Program.TryDelete(installed);
+                    File.Move(fresh, installed);
+                    log("Updated the installed copy - switching to it.");
+                }
+                RaiseFloor(release.Manifest.tag);
             }
             finally
             {
