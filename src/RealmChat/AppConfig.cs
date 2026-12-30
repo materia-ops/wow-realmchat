@@ -33,6 +33,10 @@ namespace RealmChat
         public int port { get; set; }
         public string models_dir { get; set; }
 
+        // Highest release tag this machine has run. Clearing it by hand lets an
+        // older release in again.
+        public string highest_release { get; set; }
+
         public int consecutive_failures { get; set; }
         public string last_success_utc { get; set; }
         public string last_failure_toast_utc { get; set; }

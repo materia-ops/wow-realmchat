@@ -16,9 +16,10 @@ worst possible bug here.
 - Release artifacts are SIGNED and verified against a pinned key before
   install. Any change near the update path keeps verification intact
   and adds explicit failure-case tests (bad signature, tampered
-  manifest, hash mismatch / truncated download). There is no "version
-  regression" case: `updaterVersion` is a tree hash compared by
-  equality only, on purpose.
+  manifest, hash mismatch / truncated download, an older signed
+  release). `updaterVersion` is a tree hash compared by equality only,
+  on purpose; the order comes from the release tag, which must not be
+  lower than `highest_release` in `config.json`.
 - The app self-reports its version prominently — in the subtitle under
   the window title, and in the `--- silent update check (<version>) ---`
   log line of every scheduled check. It's the first remote diagnostic;

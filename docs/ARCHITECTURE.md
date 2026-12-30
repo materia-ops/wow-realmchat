@@ -134,6 +134,7 @@ GET SHA256SUMS + SHA256SUMS.sig
   └─ ReleaseKey.Verify() against the pinned key   ── invalid ──▶ abort
 GET manifest.json ── hash must match its entry in the verified sums
 manifest.updaterVersion == my version?  ──yes──▶ done ("up to date")
+manifest.tag lower than highest_release in config.json?  ──yes──▶ abort
 GET RealmChat.exe ── hash must match the verified sums
 copy the verified exe to RealmChat.exe.new beside the installed one
   ─▶ rename installed → .old ─▶ rename .new → installed
@@ -144,6 +145,16 @@ copy the verified exe to RealmChat.exe.new beside the installed one
 When the running exe is a stray copy rather than the installed one
 (Desktop/Downloads), it replaces the installed exe directly and hands off
 to it instead.
+
+Every old release is validly signed, so the signature does not stop whoever
+controls the releases from offering one again. `highest_release` does: it is
+the highest tag this PC has run, stored when a check finds the app up to date
+and after each update. A refusal counts as a failed check, so an unattended PC
+shows the usual toast after three. Undo a bad release by shipping the old code
+under a higher tag, which installs normally. Deleting a release, or lowering
+`VERSION` after one, makes the next offer look like an old one. To let an older
+release in on one PC, close the app and remove `highest_release` from its
+`config.json`.
 
 Nothing downstream of `Fetch()` ever sees unverified bytes. Dev builds
 (version `dev`, i.e. any local build without `-p:UpdaterVersion=<x>`) skip
@@ -249,7 +260,8 @@ Property names are the schema (snake_case on purpose). Site config:
 `disable_firewall_watch`. Dev/test overrides: `releases_repo`, `base_url`,
 `ollama_exe`, `port`. App-managed state: `setup_done`, `tray_hint_shown`,
 `chat_was_running`, the update bookkeeping (`consecutive_failures`,
-`last_*`), and the last Ollama-mismatch toast (`ollama_notice_pin`,
-`ollama_notice_day`). `old_models_dirs` remembers previous model stores so Cleanup can
-offer the space back. Unknown fields are ignored on load — add fields, never
+`last_*`), the release floor (`highest_release`), and the last
+Ollama-mismatch toast (`ollama_notice_pin`, `ollama_notice_day`).
+`old_models_dirs` remembers previous model stores so Cleanup can offer the
+space back. Unknown fields are ignored on load — add fields, never
 repurpose them.

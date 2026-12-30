@@ -4,8 +4,8 @@
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
 //               mismatch notice decision.
-//   updater   - SelfUpdater.Fetch() against a local HttpListener serving the
-//               fixtures, including the tampered-manifest refusal.
+//   updater   - SelfUpdater against a local HttpListener serving the fixtures,
+//               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
 //               model list/rm, crash detection, stop).
 // Env: REALMCHAT_TEST_STUB   = path to ollama-stub.exe   (default out\ollama-stub.exe)
@@ -49,6 +49,7 @@ namespace RealmChat.Tests
                 OllamaPinNoticeTests();
                 ScheduledTaskXmlTests();
                 UpdaterFetchTests(fixtures);
+                ReleaseFloorTests(fixtures);
                 StubE2ETests(stub);
             }
             catch (Exception ex)
@@ -293,12 +294,87 @@ namespace RealmChat.Tests
             }
         }
 
+        // Run() against the signed v9.9.9 fixture. The server has no exe, so an
+        // update that is let through ends in "HTTP 404" instead of a swap.
+        private static void ReleaseFloorTests(string fixtures)
+        {
+            Console.WriteLine("SelfUpdater release floor:");
+            Check(SelfUpdater.IsOlderRelease("v0.2.9", "v0.2.10"), "tags are ordered by number, not by text");
+            Check(!SelfUpdater.IsOlderRelease("v0.2.10", "v0.2.10"), "the same tag is not older");
+            Check(!SelfUpdater.IsOlderRelease("v1.0.0", "v0.9.9"), "a higher tag is not older");
+            Check(!SelfUpdater.IsOlderRelease("v1.0.0", null), "no accepted release yet: nothing is older");
+            Check(!SelfUpdater.IsOlderRelease("nightly", "v1.0.0") && !SelfUpdater.IsOlderRelease("v1.0.0", "junk"),
+                  "a tag that is not a version has no order");
+
+            byte[] sums = File.ReadAllBytes(Path.Combine(fixtures, "SHA256SUMS"));
+            byte[] sig = File.ReadAllBytes(Path.Combine(fixtures, "SHA256SUMS.sig"));
+            byte[] manifest = File.ReadAllBytes(Path.Combine(fixtures, "manifest.json"));
+            using (var server = new FixtureServer(sums, sig, manifest))
+            {
+                var newer = new AppConfig { base_url = server.BaseUrl, highest_release = "v9.9.10" };
+                Throws(() => new SelfUpdater(newer, null).Run(),
+                       "older than v9.9.10", "an older signed release is refused");
+                Check(!server.ExeRequested, "a refused release is not downloaded");
+                Check(newer.highest_release == "v9.9.10", "a refused release does not lower the floor");
+
+                var older = new AppConfig { base_url = server.BaseUrl, highest_release = "v9.9.8" };
+                Throws(() => new SelfUpdater(older, null).Run(), "HTTP 404", "a newer release is let through");
+                Check(older.highest_release == "v9.9.8", "a failed update does not raise the floor");
+
+                var current = new AppConfig { base_url = server.BaseUrl };
+                Check(!new SelfUpdater(current, null).Run("fixture0000"), "the same version is up to date");
+                Check(current.highest_release == "v9.9.9" && AppConfig.Load().highest_release == "v9.9.9",
+                      "the first check records the current release");
+
+                var ahead = new AppConfig { base_url = server.BaseUrl, highest_release = "v9.9.10" };
+                Check(!new SelfUpdater(ahead, null).Run("fixture0000") && ahead.highest_release == "v9.9.10",
+                      "an older tag with the same version is up to date and keeps the floor");
+
+                // The signed fixture has no matching exe, so these two hand
+                // Install() a release of their own.
+                byte[] exe = System.Text.Encoding.ASCII.GetBytes("not a real exe");
+                server.Exe = exe;
+                var release = new VerifiedRelease
+                {
+                    Manifest = new Manifest { tag = "v9.9.10", updaterVersion = "next" },
+                    Sums = new Dictionary<string, string> { { Program.ExeName, Sha256Hex(exe) } },
+                };
+                new SelfUpdater(current, null).Install(release);
+                Check(File.ReadAllText(Program.InstalledExe) == "not a real exe" &&
+                      AppConfig.Load().highest_release == "v9.9.10", "an installed update raises the floor");
+
+                string config = Path.Combine(Program.InstallDir, "config.json");
+                File.Delete(Program.InstalledExe);
+                File.SetAttributes(config, FileAttributes.ReadOnly);
+                try
+                {
+                    var locked = new AppConfig { base_url = server.BaseUrl };
+                    Check(!new SelfUpdater(locked, null).Run("fixture0000"), "an unwritable config does not fail the check");
+                    new SelfUpdater(locked, null).Install(release);
+                    Check(File.Exists(Program.InstalledExe), "an unwritable config does not fail the update");
+                }
+                finally
+                {
+                    File.SetAttributes(config, FileAttributes.Normal);
+                    File.Delete(Program.InstalledExe);
+                }
+            }
+        }
+
+        private static string Sha256Hex(byte[] data)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
         private sealed class FixtureServer : IDisposable
         {
             private readonly HttpListener listener = new HttpListener();
             private readonly byte[] sums, sig, manifest;
             public volatile bool TamperManifest;
             public volatile bool TamperSums;
+            public volatile bool ExeRequested;
+            public volatile byte[] Exe;
             public string BaseUrl { get; private set; }
 
             public FixtureServer(byte[] sums, byte[] sig, byte[] manifest)
@@ -322,10 +398,12 @@ namespace RealmChat.Tests
                     {
                         var ctx = listener.GetContext();
                         string name = ctx.Request.Url.AbsolutePath.TrimStart('/');
+                        if (name == Program.ExeName) ExeRequested = true;
                         byte[] body =
                             name == "SHA256SUMS" ? (TamperSums ? Tamper(sums) : sums) :
                             name == "SHA256SUMS.sig" ? sig :
                             name == "manifest.json" ? (TamperManifest ? Tamper(manifest) : manifest) :
+                            name == Program.ExeName ? Exe :
                             null;
                         if (body == null) ctx.Response.StatusCode = 404;
                         else ctx.Response.OutputStream.Write(body, 0, body.Length);
