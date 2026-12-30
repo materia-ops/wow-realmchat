@@ -78,7 +78,11 @@ namespace RealmChat
         // (refresh + hand off).
         public bool Run()
         {
-            string mine = Program.Version;
+            return Run(Program.Version);
+        }
+
+        internal bool Run(string mine)
+        {
             if (mine == "dev")
             {
                 log("dev build - skipping self-update");
@@ -94,8 +98,16 @@ namespace RealmChat
             if (string.IsNullOrEmpty(manifest.updaterVersion) || manifest.updaterVersion == mine)
             {
                 log("Up to date (" + manifest.tag + ").");
+                RaiseFloor(manifest.tag);
                 return false;
             }
+
+            // Every old release is validly signed too, so the signature alone
+            // does not stop the feed from offering one again.
+            if (IsOlderRelease(manifest.tag, cfg.highest_release))
+                throw new Exception("the feed offers " + manifest.tag + ", older than " + cfg.highest_release +
+                    " which this PC already ran - refusing to install it. To allow it, close Realm Chat and " +
+                    "remove highest_release from config.json");
 
             log("Version " + manifest.updaterVersion + " available (running " + mine + ") - updating...");
             var sums = release.Sums;
@@ -132,6 +144,7 @@ namespace RealmChat
                     File.Move(installed, old);
                     try { File.Move(staged, installed); }
                     catch { File.Move(old, installed); throw; }
+                    RaiseFloor(manifest.tag);
                     log("Updated - restarting.");
                     return true;
                 }
@@ -141,6 +154,7 @@ namespace RealmChat
                 // leave the user watching OLD code that just claimed to update.
                 Program.TryDelete(installed);
                 File.Move(fresh, installed);
+                RaiseFloor(manifest.tag);
                 log("Updated the installed copy - switching to it.");
                 return true;
             }
@@ -148,6 +162,33 @@ namespace RealmChat
             {
                 try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
             }
+        }
+
+        // True when both are vX.Y.Z tags and tag is the lower one. Any other
+        // shape has no order; every published release has this one.
+        internal static bool IsOlderRelease(string tag, string than)
+        {
+            Version offered, highest;
+            return TryParseTag(tag, out offered) && TryParseTag(than, out highest) && offered < highest;
+        }
+
+        private static bool TryParseTag(string tag, out Version version)
+        {
+            version = null;
+            return tag != null && tag.StartsWith("v", StringComparison.Ordinal) &&
+                   Version.TryParse(tag.Substring(1), out version);
+        }
+
+        // Saved here because the caller restarts the app straight after an
+        // update. A config that cannot be written must not undo that update.
+        private void RaiseFloor(string tag)
+        {
+            Version ignored;
+            if (!TryParseTag(tag, out ignored) || tag == cfg.highest_release ||
+                IsOlderRelease(tag, cfg.highest_release)) return;
+            cfg.highest_release = tag;
+            try { cfg.Save(); }
+            catch (Exception ex) { log("couldn't record release " + tag + " (" + ex.Message + ")"); }
         }
 
         // --- HTTP + integrity (shared with the Ollama installer download) -----
