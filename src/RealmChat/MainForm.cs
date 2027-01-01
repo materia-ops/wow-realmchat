@@ -13,8 +13,10 @@ namespace RealmChat
     // checklist with a single Fix button, and an activity log. Closing while
     // the chat runs minimizes to the tray so an accidental click can't
     // silence the bots.
-    public class MainForm : ThemedForm
+    public class MainForm : TitleBarForm
     {
+        private const int HeaderHeight = 60;
+
         private readonly AppConfig cfg;
         private readonly OllamaController ollama;
 
@@ -55,7 +57,7 @@ namespace RealmChat
         private DateTime? pinCheckedUtc; // last pinned-Ollama check (null until the open sequence ran)
         private bool pinCheckRunning;
 
-        public MainForm(AppConfig cfg, bool resume)
+        public MainForm(AppConfig cfg, bool resume) : base(HeaderHeight)
         {
             this.cfg = cfg;
             resuming = resume;
@@ -71,7 +73,7 @@ namespace RealmChat
 
             int W = ClientSize.Width, pad = 16, cardW = W - pad * 2;
 
-            // --- header (sits on the form background) -------------------------
+            // --- header (the title bar; TitleBarForm draws its three buttons) --
             logo.Image = AppIcons.Brand.ToBitmap();
             logo.SizeMode = PictureBoxSizeMode.Zoom;
             logo.Size = new Size(30, 30);
@@ -86,14 +88,16 @@ namespace RealmChat
 
             segTheme.Items = new[] { "Auto", "Light", "Dark" };
             segTheme.Size = new Size(174, 28);
-            segTheme.Location = new Point(W - pad - segTheme.Width, 16);
+            segTheme.Location = new Point(W - TitleBar.Buttons.Length * TitleBar.ButtonWidth - 12 - segTheme.Width, 6);
             segTheme.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             segTheme.AccessibleName = "Color theme";
             segTheme.SelectedChanged += OnThemeSelected;
             tips.SetToolTip(segTheme, "Auto follows Windows.");
 
+            foreach (var c in new Control[] { logo, lblTitle, lblSubtitle }) MakePartOfBar(c);
+
             // --- card 1: status + the one big action --------------------------
-            cardAction.Location = new Point(pad, 60);
+            cardAction.Location = new Point(pad, HeaderHeight);
             cardAction.Size = new Size(cardW, 118);
             cardAction.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
@@ -249,6 +253,12 @@ namespace RealmChat
             segTheme.SelectedIndex = Theme.Mode == ThemeMode.Light ? 1
                                    : Theme.Mode == ThemeMode.Dark ? 2 : 0;
             PaintHealth();
+            OnInFrontChanged();
+        }
+
+        protected override void OnInFrontChanged()
+        {
+            lblTitle.ForeColor = InFront ? Theme.Current.TextHeading : Theme.Current.TextMuted;
         }
 
         private void OnThemeSelected(int index)

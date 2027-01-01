@@ -3,7 +3,8 @@
 //   unit      - pure logic: sums parsing/verification, the pinned release key
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
-//               mismatch notice decision, the contrast of every theme color pair.
+//               mismatch notice decision, the contrast of every theme color
+//               pair, the parts of the title bar at every scaling.
 //   updater   - SelfUpdater against a local HttpListener serving the fixtures,
 //               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
@@ -50,6 +51,7 @@ namespace RealmChat.Tests
                 OllamaPinNoticeTests();
                 ScheduledTaskXmlTests();
                 ThemeContrastTests();
+                TitleBarTests();
                 UpdaterFetchTests(fixtures);
                 ReleaseFloorTests(fixtures);
                 StubE2ETests(stub);
@@ -302,7 +304,22 @@ namespace RealmChat.Tests
                 Contrast(3, p.Focus, p.Surface, t + "focus ring on a card");
                 Contrast(3, p.Focus, p.Background, t + "focus ring on the window");
                 Contrast(3, p.Accent, p.Surface, t + "main button and busy bar on a card");
+                foreach (var b in new[] { BarPart.Minimize, BarPart.Close })
+                {
+                    string n = t + b.ToString().ToLowerInvariant() + " button, ";
+                    BarButtonContrast(p, b, false, false, true, n + "window in front");
+                    BarButtonContrast(p, b, false, false, false, n + "window behind");
+                    BarButtonContrast(p, b, true, false, true, n + "hovered");
+                    BarButtonContrast(p, b, true, true, true, n + "held down");
+                }
             }
+        }
+
+        private static void BarButtonContrast(Palette p, BarPart b, bool hot, bool pressed, bool inFront, string name)
+        {
+            Color back, sign;
+            TitleBar.ButtonColors(p, b, hot, pressed, inFront, false, out back, out sign);
+            Contrast(4.5, sign, back, name);
         }
 
         private static void Contrast(double least, Color a, Color b, string name)
@@ -321,6 +338,67 @@ namespace RealmChat.Tests
                 return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
             };
             return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B);
+        }
+
+        // --- unit: title bar ----------------------------------------------------
+
+        private static void TitleBarTests()
+        {
+            Console.WriteLine("Title bar:");
+            foreach (float scaling in new[] { 1f, 1.25f, 1.5f, 2f })
+            {
+                string at = " at " + (int)(scaling * 100) + "%";
+                Func<int, int> px = v => (int)Math.Round(v * scaling);
+                int width = px(600), bar = 60;
+                Func<int, int, bool, BarPart> part = (x, y, max) =>
+                    TitleBar.PartAt(new Point(x, y), width, bar, max, scaling);
+
+                int edge = px(8);
+                Check(part(px(60), edge, false) == BarPart.Bar && part(px(60), px(bar) - 1, false) == BarPart.Bar,
+                      "the header moves the window" + at);
+                Check(part(px(60), px(bar), false) == BarPart.Content, "the cards below it do not" + at);
+                Check(part(px(60), 0, false) == BarPart.Top && part(px(60), edge - 1, false) == BarPart.Top,
+                      "the top edge resizes" + at);
+                Check(part(0, 0, false) == BarPart.TopLeft && part(width - 1, 0, false) == BarPart.TopRight,
+                      "both top corners resize" + at);
+
+                int left = width - 3 * px(46), y0 = px(20);
+                Check(part(left - 1, y0, false) == BarPart.Bar, "the bar reaches up to the buttons" + at);
+                foreach (var b in new[] { BarPart.Minimize, BarPart.Maximize, BarPart.Close })
+                {
+                    Check(part(left, y0, false) == b && part(left + px(46) - 1, y0, false) == b,
+                          "first and last column of " + b + at);
+                    Check(part(left, 0, true) == b && part(left, px(40) - 1, true) == b && part(left, px(40), true) == BarPart.Bar,
+                          "maximized, " + b + " reaches the top of the screen" + at);
+                    left += px(46);
+                }
+                Check(left == width && part(width - 1, 0, true) == BarPart.Close,
+                      "maximized, the outermost corner closes" + at);
+                Check(part(0, 0, true) == BarPart.Bar, "maximized, no edge resizes" + at);
+            }
+
+            var window = new Rectangle(100, 100, 616, 635);
+            var screen = new Rectangle(0, 0, 3440, 1440);
+            Check(TitleBar.ClientArea(window, new Rectangle(108, 131, 600, 596), screen, false, false)
+                  == new Rectangle(108, 100, 600, 627), "the strip on top goes to the app, the other edges stay");
+            window = Rectangle.FromLTRB(-8, -8, 3448, 1400);
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(0, 23, 3440, 1392), screen, true, false)
+                  == Rectangle.FromLTRB(0, 0, 3440, 1392), "maximized, nothing is cut off and the taskbar stays free");
+            window = Rectangle.FromLTRB(-3851, -11, 11, 2099);
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(-3840, 34, 0, 2088), new Rectangle(-3840, 0, 3840, 2160), true, false)
+                  == Rectangle.FromLTRB(-3840, 0, 0, 2088), "the same on a screen to the left with wider edges");
+            window = Rectangle.FromLTRB(-8, -8, 3448, 1448);
+            var whole = Rectangle.FromLTRB(0, 23, 3440, 1440);
+            Check(TitleBar.ClientArea(window, whole, screen, true, true).Bottom == 1438,
+                  "a taskbar that hides itself keeps its line at the bottom");
+            Check(TitleBar.ClientArea(window, whole, screen, true, false).Bottom == 1440,
+                  "without one the whole screen is used");
+
+            Color back, sign;
+            TitleBar.ButtonColors(Theme.Dark, BarPart.Close, false, false, true, true, out back, out sign);
+            Check(back == SystemColors.Control && sign == SystemColors.ControlText, "high contrast uses the user's own colors");
+            TitleBar.ButtonColors(Theme.Dark, BarPart.Close, true, false, true, true, out back, out sign);
+            Check(back == SystemColors.Highlight && sign == SystemColors.HighlightText, "high contrast, hovered");
         }
 
         // --- updater: Fetch() against a local server ---------------------------

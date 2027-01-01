@@ -28,6 +28,9 @@ namespace RealmChat
         public Color Accent;         // accent-fill: main action, progress
         public Color AccentHover;    // accent-fill-hover
         public Color OnAccent;       // on-accent: text on Accent
+        public Color DangerFill;     // danger-fill: close button under the pointer
+        public Color DangerFillHover; // danger-fill-hover: close button held down
+        public Color OnDanger;       // on-danger: sign on DangerFill
         public Tone Success;
         public Tone Warning;
         public Tone Danger;
@@ -62,6 +65,9 @@ namespace RealmChat
             Accent = Rgb(0x2266ED),
             AccentHover = Rgb(0x0D53D9),
             OnAccent = Rgb(0xFFFFFF),
+            DangerFill = Rgb(0xCE3538),
+            DangerFillHover = Rgb(0xB32228),
+            OnDanger = Rgb(0xFFFFFF),
             Success = new Tone { Back = Rgb(0xE0F7E9), Mark = Rgb(0x24986E), Text = Rgb(0x00704E) },
             Warning = new Tone { Back = Rgb(0xFFECCA), Mark = Rgb(0xB6780B), Text = Rgb(0x865600) },
             Danger = new Tone { Back = Rgb(0xFFDDDD), Mark = Rgb(0xC51A2B), Text = Rgb(0xB11D29) },
@@ -84,6 +90,9 @@ namespace RealmChat
             Accent = Rgb(0x286CF4),
             AccentHover = Rgb(0x195DE4),
             OnAccent = Rgb(0xFFFFFF),
+            DangerFill = Rgb(0xD73341),
+            DangerFillHover = Rgb(0xC02435),
+            OnDanger = Rgb(0xFFFFFF),
             Success = new Tone { Back = Rgb(0x152B1F), Mark = Rgb(0x65D1A0), Text = Rgb(0x65D1A0) },
             Warning = new Tone { Back = Rgb(0x3B270C), Mark = Rgb(0xEBAF37), Text = Rgb(0xEBAF37) },
             Danger = new Tone { Back = Rgb(0x4D121B), Mark = Rgb(0xED4851), Text = Rgb(0xF88280) },

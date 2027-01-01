@@ -95,7 +95,7 @@ the .NET Framework:
 | `ScheduledTask.cs` | registers the logon + daily `--silent` task via `schtasks /XML`; `StartMenu` shortcut |
 | `Cleanup.cs` | reclaimable-disk scan/delete: old model stores, unused models (via `ollama rm`) |
 | `SubnetHelper.cs` | derives the machine's LAN CIDR(s) from its adapters; CIDR validation |
-| `MainForm.cs` / `SetupForm.cs` / `Ui/` | the WinForms shell: one Start/Stop card, health card, activity log, tray icon, first-run wizard, theming |
+| `MainForm.cs` / `SetupForm.cs` / `Ui/` | the WinForms shell: one Start/Stop card, health card, activity log, tray icon, first-run wizard, theming. The main window has no Windows title bar: its header is one (`Ui/TitleBar.cs`), inside the normal window frame |
 | `Logger.cs` / `Toast.cs` / `AppIcons.cs` | log file, tray balloons, generated icons |
 
 `tools/` — build/test support, deliberately outside `src/` so changes here
