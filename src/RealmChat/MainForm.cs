@@ -293,6 +293,7 @@ namespace RealmChat
                     break;
                 case ChatState.Warming:
                     pill.SetStatus(StatusKind.Busy, "Warming the model…");
+                    btnToggle.Text = "Stop chat";
                     break;
                 case ChatState.Ready:
                     pill.SetStatus(StatusKind.Success, "Chat ready — the bots can talk");
@@ -360,6 +361,9 @@ namespace RealmChat
                     health = h;
                     cleanupItems = c;
                     PaintHealth();
+                    // A row cuts a long detail short; the log wraps it.
+                    foreach (var row in healthRows)
+                        if (TextRenderer.MeasureText(row.Text, row.Font).Width > row.Width) Say(row.Text);
                     RefreshCleanupButton();
                     if (up)
                     {
@@ -393,6 +397,7 @@ namespace RealmChat
 
         private void PaintHealth()
         {
+            if (health.Count == 0) return;   // not checked yet: keep saying so
             var p = Theme.Current;
             for (int i = 0; i < healthRows.Length; i++)
             {
@@ -526,7 +531,7 @@ namespace RealmChat
 
         private void OnCleanupClick(object sender, EventArgs e)
         {
-            if (busy || cleanupItems.Count == 0) return;
+            if (SayBusy() || cleanupItems.Count == 0) return;
             var lines = cleanupItems.Select(i => "  •  " + i.Describe()).ToArray();
             var answer = MessageBox.Show(this,
                 "This permanently deletes:\r\n\r\n" + string.Join("\r\n", lines) +
@@ -553,7 +558,7 @@ namespace RealmChat
 
         private void OnFixClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             busy = true;
             bar.Active = true;
             var broken = health.Where(x => !x.Ok && x.FixFlag != null).ToList();
@@ -570,7 +575,7 @@ namespace RealmChat
 
         private void OnSettingsClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             using (var setup = new SetupForm(cfg))
             {
                 if (setup.ShowDialog(this) == DialogResult.OK)
@@ -584,9 +589,15 @@ namespace RealmChat
 
         // --- start / stop --------------------------------------------------------
 
+        private bool SayBusy()
+        {
+            if (busy) Say("Still working - try again when the blue bar stops.");
+            return busy;
+        }
+
         private void OnToggleClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             if (state == ChatState.Ready || state == ChatState.Warming || state == ChatState.Starting)
                 StopChat();
             else

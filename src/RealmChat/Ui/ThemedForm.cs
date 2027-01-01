@@ -87,7 +87,7 @@ namespace RealmChat
             {
                 text.BackColor = p.Surface;
                 text.ForeColor = p.Text;
-                Native.ThemeScrollbars(text, p.Dark);
+                Native.ThemeTextBox(text, p.Dark);
                 return;
             }
 
@@ -118,7 +118,7 @@ namespace RealmChat
     public static class Fonts
     {
         public static readonly Font Body = Make("Segoe UI", 9.75f, FontStyle.Regular);
-        public static readonly Font Caption = Make("Segoe UI", 8.5f, FontStyle.Regular);
+        public static readonly Font Caption = Make("Segoe UI", 9f, FontStyle.Regular);
         public static readonly Font Value = Make("Segoe UI Semibold", 9.75f, FontStyle.Regular);
         public static readonly Font Title = Make("Segoe UI Semibold", 15f, FontStyle.Regular);
         public static readonly Font Mono = Make("Consolas", 9f, FontStyle.Regular);

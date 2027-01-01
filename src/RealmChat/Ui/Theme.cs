@@ -222,6 +222,12 @@ namespace RealmChat
             catch { }
         }
 
+        public static void ThemeTextBox(Control c, bool dark)
+        {
+            try { SetWindowTheme(c.Handle, dark ? "DarkMode_CFD" : "Explorer", null); }
+            catch { }
+        }
+
         public static void ThemeScrollbars(Control c, bool dark)
         {
             try { SetWindowTheme(c.Handle, dark ? "DarkMode_Explorer" : "Explorer", null); }
