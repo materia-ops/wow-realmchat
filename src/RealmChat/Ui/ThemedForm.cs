@@ -28,6 +28,13 @@ namespace RealmChat
             if (ico != null) Icon = ico;
         }
 
+        // Layouts are written in pixels at 100% scaling. Each window calls this
+        // at the end of its constructor, when all its controls exist.
+        protected void ScaleToDpi()
+        {
+            if (Ui.Scaling != 1f) Scale(new SizeF(Ui.Scaling, Ui.Scaling));
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
@@ -82,22 +89,12 @@ namespace RealmChat
 
         private static void ApplyOne(Control c, Palette p)
         {
-            var link = c as LinkLabel;
-            if (link != null)
-            {
-                link.BackColor = Color.Transparent;
-                link.LinkColor = p.Link;
-                link.ActiveLinkColor = p.Accent;
-                link.VisitedLinkColor = p.Link;
-                return;
-            }
-
             var text = c as TextBoxBase;
             if (text != null)
             {
                 text.BackColor = p.Surface;
                 text.ForeColor = p.Text;
-                Native.ThemeScrollbars(text, p.Dark);
+                Native.ThemeTextBox(text, p.Dark);
                 return;
             }
 
@@ -128,7 +125,7 @@ namespace RealmChat
     public static class Fonts
     {
         public static readonly Font Body = Make("Segoe UI", 9.75f, FontStyle.Regular);
-        public static readonly Font Caption = Make("Segoe UI", 8.5f, FontStyle.Regular);
+        public static readonly Font Caption = Make("Segoe UI", 9f, FontStyle.Regular);
         public static readonly Font Value = Make("Segoe UI Semibold", 9.75f, FontStyle.Regular);
         public static readonly Font Title = Make("Segoe UI Semibold", 15f, FontStyle.Regular);
         public static readonly Font Mono = Make("Consolas", 9f, FontStyle.Regular);
@@ -157,6 +154,18 @@ namespace RealmChat
             Font = Fonts.Caption;
         }
         public void ApplyTheme(Palette p) { ForeColor = p.TextMuted; }
+    }
+
+    // Window titles and bold values. Tracks the heading token.
+    public class HeadingLabel : Label, IThemed
+    {
+        public HeadingLabel()
+        {
+            AutoSize = true;
+            BackColor = Color.Transparent;
+            Font = Fonts.Title;
+        }
+        public void ApplyTheme(Palette p) { ForeColor = p.TextHeading; }
     }
 
     // The loot-chest icon embedded in the exe (app.ico), shared by every

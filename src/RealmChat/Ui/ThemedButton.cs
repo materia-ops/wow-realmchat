@@ -55,25 +55,33 @@ namespace RealmChat
 
             var r = ClientRectangle;
             r.Width--; r.Height--;
-            int radius = Ui.Dpi(this, 7);
+            int radius = Ui.Dpi(7);
+
+            // The ring sits outside the fill: no one color stands out on both
+            // the accent and the card.
+            if (Focused && ShowFocusCues)
+            {
+                int w = Ui.Dpi(2);
+                var ring = r; ring.Inflate(-w / 2, -w / 2);
+                using (var path = Ui.RoundedRect(ring, radius))
+                using (var pen = new Pen(pal.Focus, w)) g.DrawPath(pen, path);
+                r.Inflate(-w * 2, -w * 2);
+                radius -= w;
+            }
 
             Color fill, textColor, border = Color.Empty;
             if (Primary)
             {
                 fill = !Enabled ? Ui.Mix(pal.Accent, pal.Background, 0.55f)
-                     : pressed ? pal.AccentPressed
-                     : hover ? pal.AccentHover
+                     : hover || pressed ? pal.AccentHover
                      : pal.Accent;
-                textColor = Enabled ? pal.AccentText : Ui.Mix(pal.AccentText, fill, 0.35f);
+                textColor = Enabled ? pal.OnAccent : Ui.Mix(pal.OnAccent, fill, 0.35f);
             }
             else
             {
-                fill = !Enabled ? pal.ButtonFace
-                     : pressed ? pal.ButtonPressed
-                     : hover ? pal.ButtonHover
-                     : pal.ButtonFace;
+                fill = Enabled && (hover || pressed) ? pal.Hover : pal.Surface;
                 textColor = Enabled ? pal.Text : pal.TextMuted;
-                border = pal.Border;
+                border = pal.ControlBorder;
             }
 
             using (var path = Ui.RoundedRect(r, radius))
@@ -81,14 +89,6 @@ namespace RealmChat
                 using (var b = new SolidBrush(fill)) g.FillPath(b, path);
                 if (border != Color.Empty)
                     using (var pen = new Pen(border)) g.DrawPath(pen, path);
-            }
-
-            if (Focused && ShowFocusCues)
-            {
-                var fr = r; fr.Inflate(-Ui.Dpi(this, 3), -Ui.Dpi(this, 3));
-                using (var path = Ui.RoundedRect(fr, Math.Max(1, radius - 2)))
-                using (var pen = new Pen(Primary ? pal.AccentText : pal.Accent) { DashStyle = DashStyle.Dot })
-                    g.DrawPath(pen, path);
             }
 
             TextRenderer.DrawText(g, Text, Font, ClientRectangle, textColor,

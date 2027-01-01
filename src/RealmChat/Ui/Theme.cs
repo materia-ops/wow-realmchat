@@ -9,27 +9,36 @@ namespace RealmChat
 {
     public enum ThemeMode { Auto, Light, Dark }
 
-    // One theme's design tokens. Every color the UI paints comes from here so
+    // One theme's design tokens, each a color of the Materia palette (its name
+    // there is in the comment). Every color the UI paints comes from here so
     // light and dark stay in lockstep; no form or control hardcodes a color.
     public sealed class Palette
     {
         public bool Dark;
-        public Color Background;     // form surface
-        public Color Surface;       // inputs, log, cards
-        public Color Text;
-        public Color TextMuted;     // captions, secondary copy (>= 4.5:1 on Background)
-        public Color Border;
-        public Color Accent;        // primary action
-        public Color AccentHover;
-        public Color AccentPressed;
-        public Color AccentText;
-        public Color ButtonFace;    // secondary buttons
-        public Color ButtonHover;
-        public Color ButtonPressed;
-        public Color Link;
-        public Color Success;
-        public Color Warning;
-        public Color Danger;
+        public Color Background;     // bg-page: form surface
+        public Color Surface;        // bg-raised: cards, inputs, plain buttons
+        public Color Sunken;         // bg-sunken: the activity log
+        public Color Hover;          // bg-hover: plain button under the pointer
+        public Color TextHeading;    // text-heading: titles and bold words
+        public Color Text;           // text-body
+        public Color TextMuted;      // text-muted: captions, secondary copy
+        public Color Border;         // border-line: edges that only separate
+        public Color ControlBorder;  // border-control: edges of what you click
+        public Color Focus;          // focus: ring around the focused control
+        public Color Accent;         // accent-fill: main action, progress
+        public Color AccentHover;    // accent-fill-hover
+        public Color OnAccent;       // on-accent: text on Accent
+        public Tone Success;
+        public Tone Warning;
+        public Tone Danger;
+        public Tone Info;
+    }
+
+    // One state's colors: a box's fill (-bg), its edge and dot (-mark), and
+    // words that name the state (-text).
+    public sealed class Tone
+    {
+        public Color Back, Mark, Text;
     }
 
     // App-wide theme state: a resolved Palette plus the user's chosen mode
@@ -40,43 +49,45 @@ namespace RealmChat
         public static readonly Palette Light = new Palette
         {
             Dark = false,
-            Background = Color.FromArgb(0xF4, 0xF5, 0xF7),
-            Surface = Color.White,
-            Text = Color.FromArgb(0x1B, 0x1F, 0x27),
-            TextMuted = Color.FromArgb(0x5B, 0x64, 0x72),
-            Border = Color.FromArgb(0xD4, 0xD9, 0xE0),
-            Accent = Color.FromArgb(0x25, 0x63, 0xEB),
-            AccentHover = Color.FromArgb(0x1E, 0x56, 0xD6),
-            AccentPressed = Color.FromArgb(0x1A, 0x4C, 0xBF),
-            AccentText = Color.White,
-            ButtonFace = Color.White,
-            ButtonHover = Color.FromArgb(0xEF, 0xF1, 0xF4),
-            ButtonPressed = Color.FromArgb(0xE3, 0xE7, 0xEC),
-            Link = Color.FromArgb(0x1D, 0x4E, 0xD8),
-            Success = Color.FromArgb(0x15, 0x80, 0x3D),
-            Warning = Color.FromArgb(0xB4, 0x53, 0x09),
-            Danger = Color.FromArgb(0xB9, 0x1C, 0x1C),
+            Background = Rgb(0xF7F8FA),
+            Surface = Rgb(0xFFFFFF),
+            Sunken = Rgb(0xEEF1F5),
+            Hover = Rgb(0xEFF2F6),
+            TextHeading = Rgb(0x0B0E14),
+            Text = Rgb(0x39414B),
+            TextMuted = Rgb(0x5A6472),
+            Border = Rgb(0xD3D8DE),
+            ControlBorder = Rgb(0x8290A3),
+            Focus = Rgb(0x8B53DC),
+            Accent = Rgb(0x2266ED),
+            AccentHover = Rgb(0x0D53D9),
+            OnAccent = Rgb(0xFFFFFF),
+            Success = new Tone { Back = Rgb(0xE0F7E9), Mark = Rgb(0x24986E), Text = Rgb(0x00704E) },
+            Warning = new Tone { Back = Rgb(0xFFECCA), Mark = Rgb(0xB6780B), Text = Rgb(0x865600) },
+            Danger = new Tone { Back = Rgb(0xFFDDDD), Mark = Rgb(0xC51A2B), Text = Rgb(0xB11D29) },
+            Info = new Tone { Back = Rgb(0xDFF4FC), Mark = Rgb(0x096C91), Text = Rgb(0x1B688A) },
         };
 
         public static readonly Palette Dark = new Palette
         {
             Dark = true,
-            Background = Color.FromArgb(0x1F, 0x21, 0x27),
-            Surface = Color.FromArgb(0x2A, 0x2D, 0x35),
-            Text = Color.FromArgb(0xE9, 0xEB, 0xEF),
-            TextMuted = Color.FromArgb(0xA2, 0xA9, 0xB4),
-            Border = Color.FromArgb(0x3C, 0x40, 0x49),
-            Accent = Color.FromArgb(0x3E, 0x7B, 0xFA),
-            AccentHover = Color.FromArgb(0x5B, 0x8F, 0xFB),
-            AccentPressed = Color.FromArgb(0x2F, 0x67, 0xDD),
-            AccentText = Color.White,
-            ButtonFace = Color.FromArgb(0x2E, 0x32, 0x3B),
-            ButtonHover = Color.FromArgb(0x38, 0x3D, 0x48),
-            ButtonPressed = Color.FromArgb(0x26, 0x2A, 0x32),
-            Link = Color.FromArgb(0x7D, 0xA7, 0xFF),
-            Success = Color.FromArgb(0x4C, 0xC3, 0x8A),
-            Warning = Color.FromArgb(0xE5, 0xA9, 0x3D),
-            Danger = Color.FromArgb(0xF0, 0x71, 0x6A),
+            Background = Rgb(0x101820),
+            Surface = Rgb(0x18232E),
+            Sunken = Rgb(0x0B1219),
+            Hover = Rgb(0x1F2C39),
+            TextHeading = Rgb(0xF1F4F8),
+            Text = Rgb(0xBFC8D3),
+            TextMuted = Rgb(0x8A99A8),
+            Border = Rgb(0x2A3745),
+            ControlBorder = Rgb(0x697B8D),
+            Focus = Rgb(0xCAB3F9),
+            Accent = Rgb(0x286CF4),
+            AccentHover = Rgb(0x195DE4),
+            OnAccent = Rgb(0xFFFFFF),
+            Success = new Tone { Back = Rgb(0x152B1F), Mark = Rgb(0x65D1A0), Text = Rgb(0x65D1A0) },
+            Warning = new Tone { Back = Rgb(0x3B270C), Mark = Rgb(0xEBAF37), Text = Rgb(0xEBAF37) },
+            Danger = new Tone { Back = Rgb(0x4D121B), Mark = Rgb(0xED4851), Text = Rgb(0xF88280) },
+            Info = new Tone { Back = Rgb(0x0F2931), Mark = Rgb(0x4CAAD3), Text = Rgb(0x6EADCA) },
         };
 
         public static ThemeMode Mode { get; private set; }
@@ -125,6 +136,11 @@ namespace RealmChat
             return m == ThemeMode.Dark ? "dark" : m == ThemeMode.Light ? "light" : "auto";
         }
 
+        private static Color Rgb(int rgb)
+        {
+            return Color.FromArgb(255, Color.FromArgb(rgb));
+        }
+
         private static Palette Resolve()
         {
             bool dark = Mode == ThemeMode.Dark || (Mode == ThemeMode.Auto && SystemPrefersDark());
@@ -155,9 +171,19 @@ namespace RealmChat
     // Shared drawing helpers for the custom-painted controls.
     internal static class Ui
     {
-        public static int Dpi(Control c, int logical)
+        // From the screen, not Control.DeviceDpi: that stays 96 unless a config
+        // file beside the exe says otherwise, and the app ships as one exe.
+        public static readonly float Scaling = ScreenScaling();
+
+        private static float ScreenScaling()
         {
-            return (int)Math.Round(logical * c.DeviceDpi / 96.0);
+            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX / 96f; }
+            catch { return 1f; }   // thrown here, it would keep every window shut
+        }
+
+        public static int Dpi(int logical)
+        {
+            return (int)Math.Round(logical * Scaling);
         }
 
         public static Color Mix(Color a, Color b, float t)
@@ -182,9 +208,10 @@ namespace RealmChat
         }
     }
 
-    // The two OS integrations dark mode needs: a dark title bar (DWM) and dark
-    // scrollbars (uxtheme). Both are best-effort - on Windows versions without
-    // them the window simply keeps the stock chrome.
+    // The OS integrations the look needs: a sharp window on scaled displays, a
+    // dark title bar (DWM), dark scrollbars and text boxes (uxtheme). All are
+    // best-effort - on Windows versions without them the window simply keeps
+    // the stock chrome.
     internal static class Native
     {
         [DllImport("dwmapi.dll")]
@@ -192,6 +219,18 @@ namespace RealmChat
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        // Without this Windows enlarges a picture of the window at 125% and up,
+        // which blurs it. A call and not a manifest: a call that fails leaves
+        // the old blur, a manifest Windows rejects leaves no app.
+        public static void DeclareDpiAware()
+        {
+            try { SetProcessDPIAware(); }
+            catch { }
+        }
 
         public static void DarkTitleBar(IntPtr hwnd, bool dark)
         {
@@ -203,6 +242,12 @@ namespace RealmChat
                 if (DwmSetWindowAttribute(hwnd, 20, ref v, 4) != 0)
                     DwmSetWindowAttribute(hwnd, 19, ref v, 4);
             }
+            catch { }
+        }
+
+        public static void ThemeTextBox(Control c, bool dark)
+        {
+            try { SetWindowTheme(c.Handle, dark ? "DarkMode_CFD" : "Explorer", null); }
             catch { }
         }
 

@@ -19,7 +19,7 @@ namespace RealmChat
         private readonly OllamaController ollama;
 
         private readonly PictureBox logo = new PictureBox();
-        private readonly Label lblTitle = new Label { AutoSize = true };
+        private readonly HeadingLabel lblTitle = new HeadingLabel();
         private readonly MutedLabel lblSubtitle = new MutedLabel();
         private readonly ThemedSegmented segTheme = new ThemedSegmented();
         private readonly CardPanel cardAction = new CardPanel();
@@ -79,7 +79,6 @@ namespace RealmChat
             logo.BackColor = Color.Transparent;
 
             lblTitle.Text = "Realm Chat";
-            lblTitle.Font = Fonts.Title;
             lblTitle.Location = new Point(pad + 38, 12);
 
             lblSubtitle.Location = new Point(pad + 39, 40);
@@ -128,7 +127,7 @@ namespace RealmChat
                     AutoSize = false,
                     AutoEllipsis = true,
                     Location = new Point(14, 34 + i * 21),
-                    Size = new Size(cardW - 172, 18),
+                    Size = new Size(cardW - 172, 20),
                     Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 };
             }
@@ -187,13 +186,12 @@ namespace RealmChat
             log.Size = new Size(cardW - 28, cardActivity.Height - 48);
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
                          AnchorStyles.Left | AnchorStyles.Right;
-            log.Inset = true;
             log.PlaceholderText = "No activity yet — starts, stops, and updates are logged here.";
 
             cardActivity.Controls.AddRange(new Control[] { capActivity, log });
 
             lblFooter.Location = new Point(pad + 1, ClientSize.Height - 26);
-            lblFooter.Size = new Size(cardW, 16);
+            lblFooter.Size = new Size(cardW, 18);
             lblFooter.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             Controls.AddRange(new Control[] { logo, lblTitle, lblSubtitle, segTheme,
@@ -243,6 +241,7 @@ namespace RealmChat
             healthRows[0].Visible = true;
 
             RefreshFooter();
+            ScaleToDpi();
         }
 
         protected override void OnThemeApplied(Palette p)
@@ -295,6 +294,7 @@ namespace RealmChat
                     break;
                 case ChatState.Warming:
                     pill.SetStatus(StatusKind.Busy, "Warming the model…");
+                    btnToggle.Text = "Stop chat";
                     break;
                 case ChatState.Ready:
                     pill.SetStatus(StatusKind.Success, "Chat ready — the bots can talk");
@@ -362,6 +362,10 @@ namespace RealmChat
                     health = h;
                     cleanupItems = c;
                     PaintHealth();
+                    // A row cuts a long detail short; the log wraps it.
+                    for (int i = 0; i < healthRows.Length && i < h.Count; i++)
+                        if (TextRenderer.MeasureText(healthRows[i].Text, healthRows[i].Font).Width > healthRows[i].Width)
+                            Say(h[i].Name + " — " + h[i].Detail);
                     RefreshCleanupButton();
                     if (up)
                     {
@@ -395,6 +399,7 @@ namespace RealmChat
 
         private void PaintHealth()
         {
+            if (health.Count == 0) return;   // not checked yet: keep saying so
             var p = Theme.Current;
             for (int i = 0; i < healthRows.Length; i++)
             {
@@ -402,7 +407,7 @@ namespace RealmChat
                 {
                     var item = health[i];
                     healthRows[i].Text = (item.Ok ? "✓  " : "⚠  ") + item.Name + " — " + item.Detail;
-                    healthRows[i].ForeColor = item.Ok ? p.Success : p.Warning;
+                    healthRows[i].ForeColor = (item.Ok ? p.Success : p.Warning).Text;
                     healthRows[i].Visible = true;
                 }
                 else
@@ -528,7 +533,7 @@ namespace RealmChat
 
         private void OnCleanupClick(object sender, EventArgs e)
         {
-            if (busy || cleanupItems.Count == 0) return;
+            if (SayBusy() || cleanupItems.Count == 0) return;
             var lines = cleanupItems.Select(i => "  •  " + i.Describe()).ToArray();
             var answer = MessageBox.Show(this,
                 "This permanently deletes:\r\n\r\n" + string.Join("\r\n", lines) +
@@ -555,7 +560,7 @@ namespace RealmChat
 
         private void OnFixClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             busy = true;
             bar.Active = true;
             var broken = health.Where(x => !x.Ok && x.FixFlag != null).ToList();
@@ -572,7 +577,7 @@ namespace RealmChat
 
         private void OnSettingsClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             using (var setup = new SetupForm(cfg))
             {
                 if (setup.ShowDialog(this) == DialogResult.OK)
@@ -586,9 +591,15 @@ namespace RealmChat
 
         // --- start / stop --------------------------------------------------------
 
+        private bool SayBusy()
+        {
+            if (busy) Say("Still working - try again when the blue bar stops.");
+            return busy;
+        }
+
         private void OnToggleClick(object sender, EventArgs e)
         {
-            if (busy) return;
+            if (SayBusy()) return;
             if (state == ChatState.Ready || state == ChatState.Warming || state == ChatState.Starting)
                 StopChat();
             else

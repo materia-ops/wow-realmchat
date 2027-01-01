@@ -128,6 +128,7 @@ namespace RealmChat
                 return SilentRun(cfg, postUpdate);
             }
 
+            Native.DeclareDpiAware();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Theme.Init(cfg == null ? null : cfg.theme);

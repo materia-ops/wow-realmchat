@@ -56,7 +56,7 @@ namespace RealmChat
             using (var b = new SolidBrush(Ui.Mix(pal.Accent, pal.Background, 0.8f)))
                 g.FillPath(b, path);
 
-            int segW = Math.Max(Ui.Dpi(this, 40), Width * 2 / 5);
+            int segW = Math.Max(Ui.Dpi(40), Width * 2 / 5);
             int x = (int)(phase * Width);
             var seg = Rectangle.Intersect(track, new Rectangle(x, 0, segW, Height - 1));
             if (seg.Width <= 0) return;
