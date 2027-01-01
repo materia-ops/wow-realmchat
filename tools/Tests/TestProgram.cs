@@ -407,6 +407,10 @@ namespace RealmChat.Tests
             Check(TitleBar.ClientArea(new Rectangle(100, 100, 616, 635), new Rectangle(108, 131, 600, 596), screen, false,
                                       new Padding(2)) == new Rectangle(108, 100, 600, 627), "only a maximized window leaves that line free");
 
+            Check(TitleBar.ClientArea(Rectangle.FromLTRB(-6008, -8, -2552, 1448), Rectangle.FromLTRB(-6000, 23, -2560, 1440),
+                                      screen, true, Padding.Empty) == Rectangle.FromLTRB(-6000, 0, -2560, 1440),
+                  "maximized and pushed off the screen, it keeps its size");
+
             using (var form = new BarWindow())
                 Check(form.RepaintsOnResize, "a new width repaints the buttons, not only what it uncovers");
 
@@ -434,6 +438,9 @@ namespace RealmChat.Tests
             IntPtr desktop = CreateDesktop("realmchat-tests", IntPtr.Zero, IntPtr.Zero, 0, all, IntPtr.Zero);
             var thread = new Thread(() =>
             {
+                // Or an error while painting waits for an answer to a box that
+                // nobody can see there.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException, true);
                 SetThreadDesktop(desktop);
                 try { tests(); }
                 catch (Exception ex) { Fail("unhandled: " + ex); }

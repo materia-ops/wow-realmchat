@@ -70,10 +70,11 @@ namespace RealmChat
             int top = window.Top + (stock.Left - window.Left);
             // Windows takes a client area that fills the whole screen for a full
             // screen program, and then a taskbar that hides itself stays away.
-            return Rectangle.FromLTRB(Math.Max(stock.Left, screen.Left + taskbars.Left),
-                                      Math.Max(top, screen.Top + taskbars.Top),
-                                      Math.Min(stock.Right, screen.Right - taskbars.Right),
-                                      Math.Min(stock.Bottom, screen.Bottom - taskbars.Bottom));
+            return Rectangle.FromLTRB(
+                taskbars.Left > 0 ? Math.Max(stock.Left, screen.Left + taskbars.Left) : stock.Left,
+                taskbars.Top > 0 ? Math.Max(top, screen.Top + taskbars.Top) : top,
+                taskbars.Right > 0 ? Math.Min(stock.Right, screen.Right - taskbars.Right) : stock.Right,
+                taskbars.Bottom > 0 ? Math.Min(stock.Bottom, screen.Bottom - taskbars.Bottom) : stock.Bottom);
         }
 
         public static void ButtonColors(Palette p, BarPart button, bool hot, bool pressed, bool inFront,
