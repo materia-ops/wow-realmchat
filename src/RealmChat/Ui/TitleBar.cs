@@ -163,6 +163,7 @@ namespace RealmChat
         {
             this.barHeight = barHeight;
             InFront = true;
+            ResizeRedraw = true;   // or the buttons stay where the right edge was
         }
 
         // Lets the mouse through a control that only shows something, so the

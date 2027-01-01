@@ -394,11 +394,20 @@ namespace RealmChat.Tests
             Check(TitleBar.ClientArea(window, whole, screen, true, false).Bottom == 1440,
                   "without one the whole screen is used");
 
+            using (var form = new BarWindow())
+                Check(form.RepaintsOnResize, "a new width repaints the buttons, not only what it uncovers");
+
             Color back, sign;
             TitleBar.ButtonColors(Theme.Dark, BarPart.Close, false, false, true, true, out back, out sign);
             Check(back == SystemColors.Control && sign == SystemColors.ControlText, "high contrast uses the user's own colors");
             TitleBar.ButtonColors(Theme.Dark, BarPart.Close, true, false, true, true, out back, out sign);
             Check(back == SystemColors.Highlight && sign == SystemColors.HighlightText, "high contrast, hovered");
+        }
+
+        private sealed class BarWindow : TitleBarForm
+        {
+            public BarWindow() : base(60) { }
+            public bool RepaintsOnResize { get { return ResizeRedraw; } }
         }
 
         // --- updater: Fetch() against a local server ---------------------------
