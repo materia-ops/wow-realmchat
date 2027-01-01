@@ -223,6 +223,8 @@ namespace RealmChat
     // the stock chrome.
     internal static class Native
     {
+        private const int DWMWA_CAPTION_COLOR = 35, DWMWA_COLOR_DEFAULT = -1;
+
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
@@ -251,6 +253,15 @@ namespace RealmChat
                 if (DwmSetWindowAttribute(hwnd, 20, ref v, 4) != 0)
                     DwmSetWindowAttribute(hwnd, 19, ref v, 4);
             }
+            catch { }
+        }
+
+        // Windows 11 only. In high contrast the bar keeps the user's own colors.
+        public static void TitleBarColor(IntPtr hwnd, Color c)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            int v = SystemInformation.HighContrast ? DWMWA_COLOR_DEFAULT : ColorTranslator.ToWin32(c);
+            try { DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref v, 4); }
             catch { }
         }
 

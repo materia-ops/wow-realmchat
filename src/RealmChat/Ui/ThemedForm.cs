@@ -52,6 +52,7 @@ namespace RealmChat
         {
             var p = Theme.Current;
             Native.DarkTitleBar(Handle, p.Dark);
+            Native.TitleBarColor(Handle, p.Background);
             BackColor = p.Background;
             ForeColor = p.Text;
             Styler.Apply(this, p);
