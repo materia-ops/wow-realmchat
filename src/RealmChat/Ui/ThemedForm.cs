@@ -28,6 +28,13 @@ namespace RealmChat
             if (ico != null) Icon = ico;
         }
 
+        // Layouts are written in pixels at 100% scaling. Each window calls this
+        // at the end of its constructor, when all its controls exist.
+        protected void ScaleToDpi()
+        {
+            if (Ui.Scaling != 1f) Scale(new SizeF(Ui.Scaling, Ui.Scaling));
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);

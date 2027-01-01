@@ -171,9 +171,18 @@ namespace RealmChat
     // Shared drawing helpers for the custom-painted controls.
     internal static class Ui
     {
-        public static int Dpi(Control c, int logical)
+        // From the screen, not Control.DeviceDpi: that stays 96 unless a config
+        // file beside the exe says otherwise, and the app ships as one exe.
+        public static readonly float Scaling = ScreenScaling();
+
+        private static float ScreenScaling()
         {
-            return (int)Math.Round(logical * c.DeviceDpi / 96.0);
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX / 96f;
+        }
+
+        public static int Dpi(int logical)
+        {
+            return (int)Math.Round(logical * Scaling);
         }
 
         public static Color Mix(Color a, Color b, float t)
@@ -198,9 +207,10 @@ namespace RealmChat
         }
     }
 
-    // The two OS integrations dark mode needs: a dark title bar (DWM) and dark
-    // scrollbars (uxtheme). Both are best-effort - on Windows versions without
-    // them the window simply keeps the stock chrome.
+    // The OS integrations the look needs: a sharp window on scaled displays, a
+    // dark title bar (DWM), dark scrollbars and text boxes (uxtheme). All are
+    // best-effort - on Windows versions without them the window simply keeps
+    // the stock chrome.
     internal static class Native
     {
         [DllImport("dwmapi.dll")]
@@ -208,6 +218,18 @@ namespace RealmChat
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        // Without this Windows enlarges a picture of the window at 125% and up,
+        // which blurs it. A call and not a manifest: a call that fails leaves
+        // the old blur, a manifest Windows rejects leaves no app.
+        public static void DeclareDpiAware()
+        {
+            try { SetProcessDPIAware(); }
+            catch { }
+        }
 
         public static void DarkTitleBar(IntPtr hwnd, bool dark)
         {

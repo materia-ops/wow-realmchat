@@ -55,13 +55,13 @@ namespace RealmChat
 
             var r = ClientRectangle;
             r.Width--; r.Height--;
-            int radius = Ui.Dpi(this, 7);
+            int radius = Ui.Dpi(7);
 
             // The ring sits outside the fill: no one color stands out on both
             // the accent and the card.
             if (Focused && ShowFocusCues)
             {
-                int w = Ui.Dpi(this, 2);
+                int w = Ui.Dpi(2);
                 var ring = r; ring.Inflate(-w / 2, -w / 2);
                 using (var path = Ui.RoundedRect(ring, radius))
                 using (var pen = new Pen(pal.Focus, w)) g.DrawPath(pen, path);

@@ -241,6 +241,7 @@ namespace RealmChat
             healthRows[0].Visible = true;
 
             RefreshFooter();
+            ScaleToDpi();
         }
 
         protected override void OnThemeApplied(Palette p)

@@ -96,6 +96,7 @@ namespace RealmChat
                 capModels, modelsBox, browseModels, resumeBox, ok, cancel });
             AcceptButton = ok;
             CancelButton = cancel;
+            ScaleToDpi();
         }
 
         private void OnOk(object sender, EventArgs e)

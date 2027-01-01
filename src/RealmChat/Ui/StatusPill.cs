@@ -43,7 +43,13 @@ namespace RealmChat
         public override Size GetPreferredSize(Size proposedSize)
         {
             var ts = TextRenderer.MeasureText(Text, Font);
-            return new Size(ts.Width + Ui.Dpi(this, 34), Ui.Dpi(this, 28));
+            return new Size(ts.Width + Ui.Dpi(34), Ui.Dpi(28));
+        }
+
+        // The size comes from the text, which is measured at the real scaling.
+        protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
+        {
+            base.ScaleControl(factor, specified & ~BoundsSpecified.Size);
         }
 
         private Tone StateTone()
@@ -77,17 +83,17 @@ namespace RealmChat
                     g.DrawPath(pen, path);
             }
 
-            int dot = Ui.Dpi(this, 8);
-            int dotX = Ui.Dpi(this, 12);
-            int ring = Ui.Dpi(this, 3);
+            int dot = Ui.Dpi(8);
+            int dotX = Ui.Dpi(12);
+            int ring = Ui.Dpi(3);
             // soft halo behind the dot lifts it off the tinted pill
             using (var b = new SolidBrush(Color.FromArgb(60, tone.Mark)))
                 g.FillEllipse(b, dotX - ring, (Height - dot) / 2 - ring, dot + ring * 2, dot + ring * 2);
             using (var b = new SolidBrush(tone.Mark))
                 g.FillEllipse(b, dotX, (Height - dot) / 2, dot, dot);
 
-            var textRect = new Rectangle(dotX + dot + Ui.Dpi(this, 6), 0,
-                Width - (dotX + dot + Ui.Dpi(this, 6)), Height);
+            var textRect = new Rectangle(dotX + dot + Ui.Dpi(6), 0,
+                Width - (dotX + dot + Ui.Dpi(6)), Height);
             TextRenderer.DrawText(g, Text, Font, textRect, tone.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
