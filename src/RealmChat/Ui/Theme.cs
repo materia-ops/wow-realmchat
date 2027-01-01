@@ -177,7 +177,8 @@ namespace RealmChat
 
         private static float ScreenScaling()
         {
-            using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX / 96f;
+            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX / 96f; }
+            catch { return 1f; }   // thrown here, it would keep every window shut
         }
 
         public static int Dpi(int logical)
