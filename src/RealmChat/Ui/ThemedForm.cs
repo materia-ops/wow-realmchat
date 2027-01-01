@@ -82,16 +82,6 @@ namespace RealmChat
 
         private static void ApplyOne(Control c, Palette p)
         {
-            var link = c as LinkLabel;
-            if (link != null)
-            {
-                link.BackColor = Color.Transparent;
-                link.LinkColor = p.Link;
-                link.ActiveLinkColor = p.Accent;
-                link.VisitedLinkColor = p.Link;
-                return;
-            }
-
             var text = c as TextBoxBase;
             if (text != null)
             {
@@ -157,6 +147,18 @@ namespace RealmChat
             Font = Fonts.Caption;
         }
         public void ApplyTheme(Palette p) { ForeColor = p.TextMuted; }
+    }
+
+    // Window titles and bold values. Tracks the heading token.
+    public class HeadingLabel : Label, IThemed
+    {
+        public HeadingLabel()
+        {
+            AutoSize = true;
+            BackColor = Color.Transparent;
+            Font = Fonts.Title;
+        }
+        public void ApplyTheme(Palette p) { ForeColor = p.TextHeading; }
     }
 
     // The loot-chest icon embedded in the exe (app.ico), shared by every

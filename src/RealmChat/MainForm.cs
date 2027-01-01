@@ -19,7 +19,7 @@ namespace RealmChat
         private readonly OllamaController ollama;
 
         private readonly PictureBox logo = new PictureBox();
-        private readonly Label lblTitle = new Label { AutoSize = true };
+        private readonly HeadingLabel lblTitle = new HeadingLabel();
         private readonly MutedLabel lblSubtitle = new MutedLabel();
         private readonly ThemedSegmented segTheme = new ThemedSegmented();
         private readonly CardPanel cardAction = new CardPanel();
@@ -79,7 +79,6 @@ namespace RealmChat
             logo.BackColor = Color.Transparent;
 
             lblTitle.Text = "Realm Chat";
-            lblTitle.Font = Fonts.Title;
             lblTitle.Location = new Point(pad + 38, 12);
 
             lblSubtitle.Location = new Point(pad + 39, 40);
@@ -187,7 +186,6 @@ namespace RealmChat
             log.Size = new Size(cardW - 28, cardActivity.Height - 48);
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
                          AnchorStyles.Left | AnchorStyles.Right;
-            log.Inset = true;
             log.PlaceholderText = "No activity yet — starts, stops, and updates are logged here.";
 
             cardActivity.Controls.AddRange(new Control[] { capActivity, log });
@@ -402,7 +400,7 @@ namespace RealmChat
                 {
                     var item = health[i];
                     healthRows[i].Text = (item.Ok ? "✓  " : "⚠  ") + item.Name + " — " + item.Detail;
-                    healthRows[i].ForeColor = item.Ok ? p.Success : p.Warning;
+                    healthRows[i].ForeColor = (item.Ok ? p.Success : p.Warning).Text;
                     healthRows[i].Visible = true;
                 }
                 else

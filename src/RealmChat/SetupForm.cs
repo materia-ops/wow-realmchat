@@ -28,7 +28,7 @@ namespace RealmChat
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(560, 404);
 
-            var title = new Label { AutoSize = true, Location = new Point(16, 14), Text = "Realm Chat setup" };
+            var title = new HeadingLabel { Location = new Point(16, 14), Text = "Realm Chat setup" };
             title.Font = new Font(Font.FontFamily, Font.Size * 1.35f, FontStyle.Bold);
 
             var intro = new MutedLabel
@@ -42,9 +42,8 @@ namespace RealmChat
 
             var detected = SubnetHelper.LocalSubnets();
             var capLocal = new MutedLabel { Location = new Point(16, 88), Text = "This PC's network (detected automatically)" };
-            var valLocal = new Label
+            var valLocal = new HeadingLabel
             {
-                AutoSize = true,
                 Location = new Point(16, 106),
                 Text = detected.Count > 0 ? string.Join(", ", detected.ToArray()) : "none detected",
                 Font = new Font(Font, FontStyle.Bold),

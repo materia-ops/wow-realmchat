@@ -46,16 +46,16 @@ namespace RealmChat
             return new Size(ts.Width + Ui.Dpi(this, 34), Ui.Dpi(this, 28));
         }
 
-        private Color StateColor()
+        private Tone StateTone()
         {
             switch (kind)
             {
                 case StatusKind.Busy:
-                case StatusKind.Info: return pal.Accent;
+                case StatusKind.Info: return pal.Info;
                 case StatusKind.Success: return pal.Success;
                 case StatusKind.Warning: return pal.Warning;
                 case StatusKind.Error: return pal.Danger;
-                default: return pal.TextMuted;
+                default: return new Tone { Back = pal.Background, Mark = pal.TextMuted, Text = pal.Text };
             }
         }
 
@@ -65,15 +65,15 @@ namespace RealmChat
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Parent != null ? Parent.BackColor : pal.Background);
 
-            var state = StateColor();
+            var tone = StateTone();
             var r = ClientRectangle;
             r.Width--; r.Height--;
 
             using (var path = Ui.RoundedRect(r, r.Height / 2))
             {
-                using (var b = new SolidBrush(Color.FromArgb(pal.Dark ? 48 : 28, state)))
+                using (var b = new SolidBrush(tone.Back))
                     g.FillPath(b, path);
-                using (var pen = new Pen(Color.FromArgb(pal.Dark ? 110 : 70, state)))
+                using (var pen = new Pen(kind == StatusKind.Neutral ? pal.Border : tone.Mark))
                     g.DrawPath(pen, path);
             }
 
@@ -81,15 +81,14 @@ namespace RealmChat
             int dotX = Ui.Dpi(this, 12);
             int ring = Ui.Dpi(this, 3);
             // soft halo behind the dot lifts it off the tinted pill
-            using (var b = new SolidBrush(Color.FromArgb(60, state)))
+            using (var b = new SolidBrush(Color.FromArgb(60, tone.Mark)))
                 g.FillEllipse(b, dotX - ring, (Height - dot) / 2 - ring, dot + ring * 2, dot + ring * 2);
-            using (var b = new SolidBrush(state))
+            using (var b = new SolidBrush(tone.Mark))
                 g.FillEllipse(b, dotX, (Height - dot) / 2, dot, dot);
 
             var textRect = new Rectangle(dotX + dot + Ui.Dpi(this, 6), 0,
                 Width - (dotX + dot + Ui.Dpi(this, 6)), Height);
-            // Dot carries the state color; text stays high-contrast in both themes.
-            TextRenderer.DrawText(g, Text, Font, textRect, pal.Text,
+            TextRenderer.DrawText(g, Text, Font, textRect, tone.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
     }

@@ -144,8 +144,8 @@ namespace RealmChat
 
             using (var path = Ui.RoundedRect(r, radius))
             {
-                using (var b = new SolidBrush(pal.ButtonFace)) g.FillPath(b, path);
-                using (var pen = new Pen(pal.Border)) g.DrawPath(pen, path);
+                using (var b = new SolidBrush(pal.Surface)) g.FillPath(b, path);
+                using (var pen = new Pen(pal.ControlBorder)) g.DrawPath(pen, path);
             }
 
             if (items.Length == 0) return;
@@ -166,18 +166,19 @@ namespace RealmChat
                     var inner = seg;
                     inner.Inflate(-Ui.Dpi(this, 2), -Ui.Dpi(this, 2));
                     using (var path = Ui.RoundedRect(inner, radius - 2))
-                    using (var b = new SolidBrush(pal.ButtonHover))
+                    using (var b = new SolidBrush(pal.Hover))
                         g.FillPath(b, path);
                 }
                 TextRenderer.DrawText(g, items[i], Font, seg,
-                    i == selected ? pal.AccentText : pal.TextMuted,
+                    i == selected ? pal.OnAccent : pal.TextMuted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                     TextFormatFlags.NoPadding);
             }
 
             if (Focused && ShowFocusCues)
-                using (var pen = new Pen(pal.Accent) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot })
-                    g.DrawRectangle(pen, 1, 1, Width - 3, Height - 3);
+                using (var path = Ui.RoundedRect(Rectangle.Inflate(r, -1, -1), radius))
+                using (var pen = new Pen(pal.Focus, Ui.Dpi(this, 2)))
+                    g.DrawPath(pen, path);
         }
     }
 }

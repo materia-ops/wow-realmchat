@@ -29,10 +29,6 @@ namespace RealmChat
 
         private Palette pal = Theme.Current;
 
-        // Inside a card the log reads as a recessed well: it takes the form's
-        // Background color instead of Surface so it stands off the card.
-        public bool Inset { get; set; }
-
         public LogBox()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
@@ -85,23 +81,22 @@ namespace RealmChat
                 line.IndexOf("FIREWALL:", StringComparison.Ordinal) >= 0 ||
                 line.IndexOf("Couldn't", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 line.IndexOf("failed", StringComparison.Ordinal) >= 0)
-                return pal.Danger;
+                return pal.Danger.Text;
             if (line.IndexOf("ready", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 line.IndexOf("Updated", StringComparison.Ordinal) >= 0 ||
                 line.IndexOf("verified", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 line.IndexOf("healthy again", StringComparison.Ordinal) >= 0)
-                return pal.Success;
+                return pal.Success.Text;
             return pal.Text;
         }
 
         public void ApplyTheme(Palette p)
         {
             pal = p;
-            var back = Inset ? p.Background : p.Surface;
-            BackColor = back;
-            box.BackColor = back;
+            BackColor = p.Sunken;
+            box.BackColor = p.Sunken;
             box.ForeColor = p.Text;
-            placeholder.BackColor = back;
+            placeholder.BackColor = p.Sunken;
             placeholder.ForeColor = p.TextMuted;
             Native.ThemeScrollbars(box, p.Dark);
             // Re-tint existing lines so a live theme switch doesn't strand
