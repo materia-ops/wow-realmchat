@@ -1,10 +1,13 @@
 // Test runner for RealmChat (see Tests.csproj: the app sources compile in, so
-// internals are directly reachable). Three layers:
+// internals are directly reachable). Four layers:
 //   unit      - pure logic: sums parsing/verification, the pinned release key
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
 //               mismatch notice decision, the contrast of every theme color
 //               pair, the parts of the title bar at every scaling.
+//   window    - a real window with that title bar, on a hidden desktop: its
+//               size after restoring, a click that is given up, a place left
+//               of and above the main screen.
 //   updater   - SelfUpdater against a local HttpListener serving the fixtures,
 //               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
@@ -17,6 +20,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -53,6 +57,7 @@ namespace RealmChat.Tests
                 ScheduledTaskXmlTests();
                 ThemeContrastTests();
                 TitleBarTests();
+                OnHiddenDesktop(TitleBarWindowTests);
                 UpdaterFetchTests(fixtures);
                 ReleaseFloorTests(fixtures);
                 StubE2ETests(stub);
@@ -412,10 +417,109 @@ namespace RealmChat.Tests
             Check(back == SystemColors.Highlight && sign == SystemColors.HighlightText, "high contrast, hovered");
         }
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateDesktop(string name, IntPtr device, IntPtr devmode, int flags, int access,
+                                                   IntPtr security);
+        [DllImport("user32.dll")]
+        private static extern bool SetThreadDesktop(IntPtr desktop);
+        [DllImport("user32.dll")]
+        private static extern bool CloseDesktop(IntPtr desktop);
+
+        // Nobody sees the windows of these tests there, and they take no focus
+        // from whoever works on this PC. A thread changes its desktop only
+        // before its first window, hence one of its own.
+        private static void OnHiddenDesktop(Action tests)
+        {
+            const int all = 0x01FF;
+            IntPtr desktop = CreateDesktop("realmchat-tests", IntPtr.Zero, IntPtr.Zero, 0, all, IntPtr.Zero);
+            var thread = new Thread(() =>
+            {
+                SetThreadDesktop(desktop);
+                try { tests(); }
+                catch (Exception ex) { Fail("unhandled: " + ex); }
+            });
+            thread.Start();
+            thread.Join();
+            CloseDesktop(desktop);
+        }
+
+        private static void TitleBarWindowTests()
+        {
+            Console.WriteLine("Title bar, in a window:");
+            using (var form = new BarWindow())
+            {
+                form.Show();
+                var start = new Rectangle(100, 100, 616, 500);
+                Action<string, Action, Action> stays = (name, away, back) =>
+                {
+                    form.Bounds = start;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        away();
+                        Application.DoEvents();
+                        back();
+                        Application.DoEvents();
+                    }
+                    Check(form.Bounds == start, "five times " + name + ": " + form.Bounds + " (was " + start + ")");
+                };
+                Action restore = () => form.WindowState = FormWindowState.Normal;
+                stays("maximized and restored", () => form.WindowState = FormWindowState.Maximized, restore);
+                stays("minimized and restored", () => form.WindowState = FormWindowState.Minimized, restore);
+                stays("hidden in the tray and shown", form.Hide, form.Show);
+
+                const int move = 0xA0, down = 0xA1, up = 0xA2, leave = 0x2A2, close = 0xF060;
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == close.ToString("X"), "a click on Close closes");
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(leave, BarPart.Content);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == "", "leaving the bar gives up the click");
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(move, BarPart.Close);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == "", "so does a button let go unseen, outside the window");
+
+                form.Location = new Point(-2000, -1000);
+                Check(form.PartUnder(new Point(60, 20)) == BarPart.Bar &&
+                      form.PartUnder(new Point(form.ClientSize.Width - 5, 20)) == BarPart.Close,
+                      "the parts are found on a screen left of and above the main one");
+            }
+        }
+
         private sealed class BarWindow : TitleBarForm
         {
+            private string commands = "";
+
             public BarWindow() : base(60) { }
+
             public bool RepaintsOnResize { get { return ResizeRedraw; } }
+
+            public void Mouse(int message, BarPart part) { Send(message, (int)part, Point.Empty); }
+
+            public BarPart PartUnder(Point p) { return (BarPart)Send(0x84, 0, PointToScreen(p)); }
+
+            // The window commands since the last call, which are not carried out.
+            public string TakeCommands()
+            {
+                Application.DoEvents();
+                string taken = commands;
+                commands = "";
+                return taken;
+            }
+
+            private int Send(int message, int wParam, Point at)
+            {
+                var m = Message.Create(Handle, message, (IntPtr)wParam, (IntPtr)((at.Y << 16) | (at.X & 0xFFFF)));
+                WndProc(ref m);
+                return (int)m.Result;
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == 0x112) commands += ((int)m.WParam).ToString("X");
+                else base.WndProc(ref m);
+            }
         }
 
         // --- updater: Fetch() against a local server ---------------------------
