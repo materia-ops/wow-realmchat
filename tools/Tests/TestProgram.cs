@@ -1,9 +1,13 @@
 // Test runner for RealmChat (see Tests.csproj: the app sources compile in, so
-// internals are directly reachable). Three layers:
+// internals are directly reachable). Four layers:
 //   unit      - pure logic: sums parsing/verification, the pinned release key
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
-//               mismatch notice decision, the contrast of every theme color pair.
+//               mismatch notice decision, the contrast of every theme color
+//               pair, the parts of the title bar at every scaling.
+//   window    - a real window with that title bar, on a hidden desktop: its
+//               size after restoring, a click that is given up, a place left
+//               of and above the main screen.
 //   updater   - SelfUpdater against a local HttpListener serving the fixtures,
 //               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
@@ -16,8 +20,10 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Windows.Forms;
 
 namespace RealmChat.Tests
 {
@@ -50,6 +56,8 @@ namespace RealmChat.Tests
                 OllamaPinNoticeTests();
                 ScheduledTaskXmlTests();
                 ThemeContrastTests();
+                TitleBarTests();
+                OnHiddenDesktop(TitleBarWindowTests);
                 UpdaterFetchTests(fixtures);
                 ReleaseFloorTests(fixtures);
                 StubE2ETests(stub);
@@ -302,7 +310,22 @@ namespace RealmChat.Tests
                 Contrast(3, p.Focus, p.Surface, t + "focus ring on a card");
                 Contrast(3, p.Focus, p.Background, t + "focus ring on the window");
                 Contrast(3, p.Accent, p.Surface, t + "main button and busy bar on a card");
+                foreach (var b in new[] { BarPart.Minimize, BarPart.Close })
+                {
+                    string n = t + b.ToString().ToLowerInvariant() + " button, ";
+                    BarButtonContrast(p, b, false, false, true, n + "window in front");
+                    BarButtonContrast(p, b, false, false, false, n + "window behind");
+                    BarButtonContrast(p, b, true, false, true, n + "hovered");
+                    BarButtonContrast(p, b, true, true, true, n + "held down");
+                }
             }
+        }
+
+        private static void BarButtonContrast(Palette p, BarPart b, bool hot, bool pressed, bool inFront, string name)
+        {
+            Color back, sign;
+            TitleBar.ButtonColors(p, b, hot, pressed, inFront, false, out back, out sign);
+            Contrast(4.5, sign, back, name);
         }
 
         private static void Contrast(double least, Color a, Color b, string name)
@@ -321,6 +344,189 @@ namespace RealmChat.Tests
                 return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
             };
             return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B);
+        }
+
+        // --- unit: title bar ----------------------------------------------------
+
+        private static void TitleBarTests()
+        {
+            Console.WriteLine("Title bar:");
+            foreach (float scaling in new[] { 1f, 1.25f, 1.5f, 2f })
+            {
+                string at = " at " + (int)(scaling * 100) + "%";
+                Func<int, int> px = v => (int)Math.Round(v * scaling);
+                int width = px(600), bar = 60;
+                Func<int, int, bool, BarPart> part = (x, y, max) =>
+                    TitleBar.PartAt(new Point(x, y), width, bar, max, scaling);
+
+                int edge = px(8);
+                Check(part(px(60), edge, false) == BarPart.Bar && part(px(60), px(bar) - 1, false) == BarPart.Bar,
+                      "the header moves the window" + at);
+                Check(part(px(60), px(bar), false) == BarPart.Content, "the cards below it do not" + at);
+                Check(part(px(60), 0, false) == BarPart.Top && part(px(60), edge - 1, false) == BarPart.Top,
+                      "the top edge resizes" + at);
+                Check(part(0, 0, false) == BarPart.TopLeft && part(width - 1, 0, false) == BarPart.TopRight,
+                      "both top corners resize" + at);
+
+                int left = width - 3 * px(46), y0 = px(20);
+                Check(part(left - 1, y0, false) == BarPart.Bar, "the bar reaches up to the buttons" + at);
+                foreach (var b in new[] { BarPart.Minimize, BarPart.Maximize, BarPart.Close })
+                {
+                    Check(part(left, y0, false) == b && part(left + px(46) - 1, y0, false) == b,
+                          "first and last column of " + b + at);
+                    Check(part(left, 0, true) == b && part(left, px(40) - 1, true) == b && part(left, px(40), true) == BarPart.Bar,
+                          "maximized, " + b + " reaches the top of the screen" + at);
+                    left += px(46);
+                }
+                Check(left == width && part(width - 1, 0, true) == BarPart.Close,
+                      "maximized, the outermost corner closes" + at);
+                Check(part(0, 0, true) == BarPart.Bar, "maximized, no edge resizes" + at);
+            }
+
+            var window = new Rectangle(100, 100, 616, 635);
+            var screen = new Rectangle(0, 0, 3440, 1440);
+            Check(TitleBar.ClientArea(window, new Rectangle(108, 131, 600, 596), screen, false, Padding.Empty)
+                  == new Rectangle(108, 100, 600, 627), "the strip on top goes to the app, the other edges stay");
+            window = Rectangle.FromLTRB(-8, -8, 3448, 1400);
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(0, 23, 3440, 1392), screen, true, Padding.Empty)
+                  == Rectangle.FromLTRB(0, 0, 3440, 1392), "maximized, nothing is cut off and the taskbar stays free");
+            window = Rectangle.FromLTRB(-3851, -11, 11, 2099);
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(-3840, 34, 0, 2088), new Rectangle(-3840, 0, 3840, 2160), true, Padding.Empty)
+                  == Rectangle.FromLTRB(-3840, 0, 0, 2088), "the same on a screen to the left with wider edges");
+            window = Rectangle.FromLTRB(-8, -8, 3448, 1448);
+            var whole = Rectangle.FromLTRB(0, 23, 3440, 1440);
+            Check(TitleBar.ClientArea(window, whole, screen, true, Padding.Empty) == screen,
+                  "maximized, the whole screen is used without a taskbar");
+            Func<int, int, int, int, Rectangle> beside = (l, t, r, b) =>
+                TitleBar.ClientArea(window, whole, screen, true, new Padding(l, t, r, b));
+            Check(beside(2, 0, 0, 0) == Rectangle.FromLTRB(2, 0, 3440, 1440) &&
+                  beside(0, 2, 0, 0) == Rectangle.FromLTRB(0, 2, 3440, 1440) &&
+                  beside(0, 0, 2, 0) == Rectangle.FromLTRB(0, 0, 3438, 1440) &&
+                  beside(0, 0, 0, 2) == Rectangle.FromLTRB(0, 0, 3440, 1438),
+                  "a taskbar that hides itself keeps its line, on whichever edge it is");
+            Check(TitleBar.ClientArea(new Rectangle(100, 100, 616, 635), new Rectangle(108, 131, 600, 596), screen, false,
+                                      new Padding(2)) == new Rectangle(108, 100, 600, 627), "only a maximized window leaves that line free");
+
+            Check(TitleBar.ClientArea(Rectangle.FromLTRB(-6008, -8, -2552, 1448), Rectangle.FromLTRB(-6000, 23, -2560, 1440),
+                                      screen, true, Padding.Empty) == Rectangle.FromLTRB(-6000, 0, -2560, 1440),
+                  "maximized and pushed off the screen, it keeps its size");
+
+            using (var form = new BarWindow())
+                Check(form.RepaintsOnResize, "a new width repaints the buttons, not only what it uncovers");
+
+            Color back, sign;
+            TitleBar.ButtonColors(Theme.Dark, BarPart.Close, false, false, true, true, out back, out sign);
+            Check(back == SystemColors.Control && sign == SystemColors.ControlText, "high contrast uses the user's own colors");
+            TitleBar.ButtonColors(Theme.Dark, BarPart.Close, true, false, true, true, out back, out sign);
+            Check(back == SystemColors.Highlight && sign == SystemColors.HighlightText, "high contrast, hovered");
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateDesktop(string name, IntPtr device, IntPtr devmode, int flags, int access,
+                                                   IntPtr security);
+        [DllImport("user32.dll")]
+        private static extern bool SetThreadDesktop(IntPtr desktop);
+        [DllImport("user32.dll")]
+        private static extern bool CloseDesktop(IntPtr desktop);
+
+        // Nobody sees the windows of these tests there, and they take no focus
+        // from whoever works on this PC. A thread changes its desktop only
+        // before its first window, hence one of its own.
+        private static void OnHiddenDesktop(Action tests)
+        {
+            const int all = 0x01FF;
+            IntPtr desktop = CreateDesktop("realmchat-tests", IntPtr.Zero, IntPtr.Zero, 0, all, IntPtr.Zero);
+            var thread = new Thread(() =>
+            {
+                // Or an error while painting waits for an answer to a box that
+                // nobody can see there.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException, true);
+                SetThreadDesktop(desktop);
+                try { tests(); }
+                catch (Exception ex) { Fail("unhandled: " + ex); }
+            });
+            thread.Start();
+            thread.Join();
+            CloseDesktop(desktop);
+        }
+
+        private static void TitleBarWindowTests()
+        {
+            Console.WriteLine("Title bar, in a window:");
+            using (var form = new BarWindow())
+            {
+                form.Show();
+                var start = new Rectangle(100, 100, 616, 500);
+                Action<string, Action, Action> stays = (name, away, back) =>
+                {
+                    form.Bounds = start;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        away();
+                        Application.DoEvents();
+                        back();
+                        Application.DoEvents();
+                    }
+                    Check(form.Bounds == start, "five times " + name + ": " + form.Bounds + " (was " + start + ")");
+                };
+                Action restore = () => form.WindowState = FormWindowState.Normal;
+                stays("maximized and restored", () => form.WindowState = FormWindowState.Maximized, restore);
+                stays("minimized and restored", () => form.WindowState = FormWindowState.Minimized, restore);
+                stays("hidden in the tray and shown", form.Hide, form.Show);
+
+                const int move = 0xA0, down = 0xA1, up = 0xA2, leave = 0x2A2, close = 0xF060;
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == close.ToString("X"), "a click on Close closes");
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(leave, BarPart.Content);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == "", "leaving the bar gives up the click");
+                form.Mouse(down, BarPart.Close);
+                form.Mouse(move, BarPart.Close);
+                form.Mouse(up, BarPart.Close);
+                Check(form.TakeCommands() == "", "so does a button let go unseen, outside the window");
+
+                form.Location = new Point(-2000, -1000);
+                Check(form.PartUnder(new Point(60, 20)) == BarPart.Bar &&
+                      form.PartUnder(new Point(form.ClientSize.Width - 5, 20)) == BarPart.Close,
+                      "the parts are found on a screen left of and above the main one");
+            }
+        }
+
+        private sealed class BarWindow : TitleBarForm
+        {
+            private string commands = "";
+
+            public BarWindow() : base(60) { }
+
+            public bool RepaintsOnResize { get { return ResizeRedraw; } }
+
+            public void Mouse(int message, BarPart part) { Send(message, (int)part, Point.Empty); }
+
+            public BarPart PartUnder(Point p) { return (BarPart)Send(0x84, 0, PointToScreen(p)); }
+
+            // The window commands since the last call, which are not carried out.
+            public string TakeCommands()
+            {
+                Application.DoEvents();
+                string taken = commands;
+                commands = "";
+                return taken;
+            }
+
+            private int Send(int message, int wParam, Point at)
+            {
+                var m = Message.Create(Handle, message, (IntPtr)wParam, (IntPtr)((at.Y << 16) | (at.X & 0xFFFF)));
+                WndProc(ref m);
+                return (int)m.Result;
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == 0x112) commands += ((int)m.WParam).ToString("X");
+                else base.WndProc(ref m);
+            }
         }
 
         // --- updater: Fetch() against a local server ---------------------------
