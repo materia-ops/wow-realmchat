@@ -3,7 +3,7 @@
 //   unit      - pure logic: sums parsing/verification, the pinned release key
 //               (against fixtures signed by the real private key), subnet and
 //               config helpers, the Scheduled Task XML, the pinned-Ollama
-//               mismatch notice decision.
+//               mismatch notice decision, the contrast of every theme color pair.
 //   updater   - SelfUpdater against a local HttpListener serving the fixtures,
 //               including the tampered-manifest and older-release refusals.
 //   e2e       - OllamaController against tools/OllamaStub (start, pull, warm,
@@ -12,6 +12,7 @@
 //      REALMCHAT_TEST_FIXTURES = fixtures dir            (default tools\Tests\fixtures)
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -48,6 +49,7 @@ namespace RealmChat.Tests
                 AutoResumeTests();
                 OllamaPinNoticeTests();
                 ScheduledTaskXmlTests();
+                ThemeContrastTests();
                 UpdaterFetchTests(fixtures);
                 ReleaseFloorTests(fixtures);
                 StubE2ETests(stub);
@@ -264,6 +266,61 @@ namespace RealmChat.Tests
             Check(xml.Contains("<LogonTrigger>") && xml.Contains("<CalendarTrigger>"),
                   "logon + daily triggers present");
             Check(xml.Contains("<Arguments>--silent</Arguments>"), "task runs --silent");
+        }
+
+        // --- unit: theme contrast ---------------------------------------------
+
+        private static void ThemeContrastTests()
+        {
+            Console.WriteLine("Theme contrast:");
+            foreach (var p in new[] { Theme.Dark, Theme.Light })
+            {
+                string t = p.Dark ? "dark " : "light ";
+                // 4.5 for words
+                Contrast(4.5, p.OnAccent, p.Accent, t + "main button");
+                Contrast(4.5, p.OnAccent, p.AccentHover, t + "main button, hovered");
+                Contrast(4.5, p.Text, p.Surface, t + "plain button");
+                Contrast(4.5, p.Text, p.Hover, t + "plain button, hovered");
+                Contrast(4.5, p.Text, p.Background, t + "text on the window");
+                Contrast(4.5, p.TextHeading, p.Background, t + "title");
+                Contrast(4.5, p.TextMuted, p.Background, t + "caption on the window");
+                Contrast(4.5, p.TextMuted, p.Surface, t + "caption on a card");
+                Contrast(4.5, p.TextMuted, p.Hover, t + "theme switch, hovered");
+                Contrast(4.5, p.Text, p.Sunken, t + "log line");
+                Contrast(4.5, p.TextMuted, p.Sunken, t + "empty log");
+                Contrast(4.5, p.Danger.Text, p.Sunken, t + "log line, failed");
+                Contrast(4.5, p.Success.Text, p.Sunken, t + "log line, good");
+                Contrast(4.5, p.Success.Text, p.Surface, t + "health row, good");
+                Contrast(4.5, p.Warning.Text, p.Surface, t + "health row, problem");
+                foreach (var tone in new[] { p.Success, p.Warning, p.Danger, p.Info })
+                {
+                    Contrast(4.5, tone.Text, tone.Back, t + "status words");
+                    Contrast(3, tone.Mark, tone.Back, t + "status dot");
+                }
+                // 3 for edges and bars
+                Contrast(3, p.ControlBorder, p.Surface, t + "button edge");
+                Contrast(3, p.Focus, p.Surface, t + "focus ring on a card");
+                Contrast(3, p.Focus, p.Background, t + "focus ring on the window");
+                Contrast(3, p.Accent, p.Surface, t + "main button and busy bar on a card");
+            }
+        }
+
+        private static void Contrast(double least, Color a, Color b, string name)
+        {
+            double x = Luminance(a), y = Luminance(b);
+            double ratio = (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+            Check(ratio >= least, name + " " + ratio.ToString("0.0") + " (at least " + least + ")");
+        }
+
+        // WCAG 2 relative luminance.
+        private static double Luminance(Color c)
+        {
+            Func<byte, double> lin = v =>
+            {
+                double s = v / 255.0;
+                return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B);
         }
 
         // --- updater: Fetch() against a local server ---------------------------
