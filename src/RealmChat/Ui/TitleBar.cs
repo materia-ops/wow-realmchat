@@ -29,7 +29,7 @@ namespace RealmChat
         public const int ButtonHeight = 40;
         private const int Edge = 8;       // as deep as the top resize edge of other windows
         private const int Corner = 11;
-        private const int TaskbarGap = 2;
+        public const int TaskbarGap = 2;
 
         public static readonly BarPart[] Buttons = { BarPart.Minimize, BarPart.Maximize, BarPart.Close };
 
@@ -58,9 +58,10 @@ namespace RealmChat
 
         // The client area of a window without the Windows title bar. `stock` is
         // the one Windows would give it; its other three sides stay, because
-        // they hold the resize edges and the shadow.
+        // they hold the resize edges and the shadow. `taskbars`: a gap on each
+        // edge of the screen where a taskbar hides itself.
         public static Rectangle ClientArea(Rectangle window, Rectangle stock, Rectangle screen,
-                                           bool maximized, bool taskbarHides)
+                                           bool maximized, Padding taskbars)
         {
             if (!maximized) return Rectangle.FromLTRB(stock.Left, window.Top, stock.Right, stock.Bottom);
 
@@ -69,8 +70,10 @@ namespace RealmChat
             int top = window.Top + (stock.Left - window.Left);
             // Windows takes a client area that fills the whole screen for a full
             // screen program, and then a taskbar that hides itself stays away.
-            int bottom = taskbarHides ? Math.Min(stock.Bottom, screen.Bottom - TaskbarGap) : stock.Bottom;
-            return Rectangle.FromLTRB(stock.Left, top, stock.Right, bottom);
+            return Rectangle.FromLTRB(Math.Max(stock.Left, screen.Left + taskbars.Left),
+                                      Math.Max(top, screen.Top + taskbars.Top),
+                                      Math.Min(stock.Right, screen.Right - taskbars.Right),
+                                      Math.Min(stock.Bottom, screen.Bottom - taskbars.Bottom));
         }
 
         public static void ButtonColors(Palette p, BarPart button, bool hot, bool pressed, bool inFront,
@@ -277,15 +280,20 @@ namespace RealmChat
             if (IsIconic(m.HWnd)) return;
             var stock = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
             bool maximized = IsZoomed(m.HWnd);
-            var area = TitleBar.ClientArea(window.ToRectangle(), stock.ToRectangle(),
-                Screen.FromRectangle(window.ToRectangle()).Bounds, maximized, maximized && TaskbarHides());
+            var screen = Screen.FromRectangle(window.ToRectangle()).Bounds;
+            var area = TitleBar.ClientArea(window.ToRectangle(), stock.ToRectangle(), screen, maximized,
+                                           maximized ? HidingTaskbars(screen) : Padding.Empty);
             Marshal.StructureToPtr(new RECT(area), m.LParam, false);
         }
 
-        private static bool TaskbarHides()
+        private static Padding HidingTaskbars(Rectangle screen)
         {
-            var d = new APPBARDATA { cbSize = Marshal.SizeOf(typeof(APPBARDATA)) };
-            return ((long)SHAppBarMessage(ABM_GETSTATE, ref d) & ABS_AUTOHIDE) != 0;
+            Func<int, int> gap = edge =>
+            {
+                var d = new APPBARDATA { cbSize = Marshal.SizeOf(typeof(APPBARDATA)), uEdge = edge, rc = new RECT(screen) };
+                return SHAppBarMessage(ABM_GETAUTOHIDEBAREX, ref d) == IntPtr.Zero ? 0 : TitleBar.TaskbarGap;
+            };
+            return new Padding(gap(ABE_LEFT), gap(ABE_TOP), gap(ABE_RIGHT), gap(ABE_BOTTOM));
         }
 
         private BarPart PartAt(IntPtr lParam)
@@ -395,7 +403,7 @@ namespace RealmChat
         }
 
         private const int TME_HOVER = 1, TME_LEAVE = 2, TME_NONCLIENT = 0x10, HOVER_DEFAULT = -1;
-        private const int ABM_GETSTATE = 4, ABS_AUTOHIDE = 1;
+        private const int ABM_GETAUTOHIDEBAREX = 11, ABE_LEFT = 0, ABE_TOP = 1, ABE_RIGHT = 2, ABE_BOTTOM = 3;
         private const int MF_GRAYED = 1, TPM_RETURNCMD = 0x100;
 
         [StructLayout(LayoutKind.Sequential)]

@@ -19,6 +19,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Windows.Forms;
 
 namespace RealmChat.Tests
 {
@@ -379,20 +380,27 @@ namespace RealmChat.Tests
 
             var window = new Rectangle(100, 100, 616, 635);
             var screen = new Rectangle(0, 0, 3440, 1440);
-            Check(TitleBar.ClientArea(window, new Rectangle(108, 131, 600, 596), screen, false, false)
+            Check(TitleBar.ClientArea(window, new Rectangle(108, 131, 600, 596), screen, false, Padding.Empty)
                   == new Rectangle(108, 100, 600, 627), "the strip on top goes to the app, the other edges stay");
             window = Rectangle.FromLTRB(-8, -8, 3448, 1400);
-            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(0, 23, 3440, 1392), screen, true, false)
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(0, 23, 3440, 1392), screen, true, Padding.Empty)
                   == Rectangle.FromLTRB(0, 0, 3440, 1392), "maximized, nothing is cut off and the taskbar stays free");
             window = Rectangle.FromLTRB(-3851, -11, 11, 2099);
-            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(-3840, 34, 0, 2088), new Rectangle(-3840, 0, 3840, 2160), true, false)
+            Check(TitleBar.ClientArea(window, Rectangle.FromLTRB(-3840, 34, 0, 2088), new Rectangle(-3840, 0, 3840, 2160), true, Padding.Empty)
                   == Rectangle.FromLTRB(-3840, 0, 0, 2088), "the same on a screen to the left with wider edges");
             window = Rectangle.FromLTRB(-8, -8, 3448, 1448);
             var whole = Rectangle.FromLTRB(0, 23, 3440, 1440);
-            Check(TitleBar.ClientArea(window, whole, screen, true, true).Bottom == 1438,
-                  "a taskbar that hides itself keeps its line at the bottom");
-            Check(TitleBar.ClientArea(window, whole, screen, true, false).Bottom == 1440,
-                  "without one the whole screen is used");
+            Check(TitleBar.ClientArea(window, whole, screen, true, Padding.Empty) == screen,
+                  "maximized, the whole screen is used without a taskbar");
+            Func<int, int, int, int, Rectangle> beside = (l, t, r, b) =>
+                TitleBar.ClientArea(window, whole, screen, true, new Padding(l, t, r, b));
+            Check(beside(2, 0, 0, 0) == Rectangle.FromLTRB(2, 0, 3440, 1440) &&
+                  beside(0, 2, 0, 0) == Rectangle.FromLTRB(0, 2, 3440, 1440) &&
+                  beside(0, 0, 2, 0) == Rectangle.FromLTRB(0, 0, 3438, 1440) &&
+                  beside(0, 0, 0, 2) == Rectangle.FromLTRB(0, 0, 3440, 1438),
+                  "a taskbar that hides itself keeps its line, on whichever edge it is");
+            Check(TitleBar.ClientArea(new Rectangle(100, 100, 616, 635), new Rectangle(108, 131, 600, 596), screen, false,
+                                      new Padding(2)) == new Rectangle(108, 100, 600, 627), "only a maximized window leaves that line free");
 
             using (var form = new BarWindow())
                 Check(form.RepaintsOnResize, "a new width repaints the buttons, not only what it uncovers");
