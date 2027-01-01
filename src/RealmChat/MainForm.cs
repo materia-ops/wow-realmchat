@@ -127,7 +127,7 @@ namespace RealmChat
                     AutoSize = false,
                     AutoEllipsis = true,
                     Location = new Point(14, 34 + i * 21),
-                    Size = new Size(cardW - 172, 18),
+                    Size = new Size(cardW - 172, 20),
                     Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 };
             }
@@ -191,7 +191,7 @@ namespace RealmChat
             cardActivity.Controls.AddRange(new Control[] { capActivity, log });
 
             lblFooter.Location = new Point(pad + 1, ClientSize.Height - 26);
-            lblFooter.Size = new Size(cardW, 16);
+            lblFooter.Size = new Size(cardW, 18);
             lblFooter.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             Controls.AddRange(new Control[] { logo, lblTitle, lblSubtitle, segTheme,
