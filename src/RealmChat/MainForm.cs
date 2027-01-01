@@ -363,8 +363,9 @@ namespace RealmChat
                     cleanupItems = c;
                     PaintHealth();
                     // A row cuts a long detail short; the log wraps it.
-                    foreach (var row in healthRows)
-                        if (TextRenderer.MeasureText(row.Text, row.Font).Width > row.Width) Say(row.Text);
+                    for (int i = 0; i < healthRows.Length && i < h.Count; i++)
+                        if (TextRenderer.MeasureText(healthRows[i].Text, healthRows[i].Font).Width > healthRows[i].Width)
+                            Say(h[i].Name + " — " + h[i].Detail);
                     RefreshCleanupButton();
                     if (up)
                     {
