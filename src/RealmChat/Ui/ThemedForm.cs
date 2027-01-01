@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace RealmChat
 {
@@ -40,12 +41,23 @@ namespace RealmChat
             base.OnHandleCreated(e);
             Theme.Changed += ApplyTheme;
             ApplyTheme();
+            // Last: ApplyTheme reads SystemInformation.HighContrast, whose own
+            // handler has to run before ours or we would read the old value.
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
         {
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             Theme.Changed -= ApplyTheme;
             base.OnHandleDestroyed(e);
+        }
+
+        // High contrast can be switched while the window is open, and that is
+        // not a change of theme.
+        private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            Native.TitleBarColor(Handle, Theme.Current.Background);
         }
 
         protected void ApplyTheme()
